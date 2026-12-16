@@ -14,6 +14,7 @@ const makeMockMetricsRepo = (): IMetricsRepository => ({
   upsertRepository: vi.fn(),
   updateRepositorySyncState: vi.fn(),
   setRepositoryTracked: vi.fn(),
+  countTrackedRepositories: vi.fn(),
   findStaleTrackedRepositories: vi.fn(),
   getDailyMetrics: vi.fn(),
   batchUpsertMetrics: vi.fn(),
@@ -44,14 +45,17 @@ describe('AnalyticsService', () => {
     service = makeService(metricsRepo)
   })
 
-  it('getRepositories delegates to metricsRepo.findRepositoriesByUser', async () => {
-    const repos: Repository[] = []
-    vi.mocked(metricsRepo.findRepositoriesByUser).mockResolvedValue(repos)
+  it('getRepositories enriches repos from findRepositoriesByUser with their metric totals', async () => {
+    const repo = { id: 'r1', fullName: 'u/r1' } as Repository
+    vi.mocked(metricsRepo.findRepositoriesByUser).mockResolvedValue([repo])
+    vi.mocked(metricsRepo.getRepoMetricsTotals).mockResolvedValue([
+      { repoId: 'r1', commitCount: 7, linesAdded: 120 },
+    ] as never)
 
     const result = await service.getRepositories('user-1')
 
     expect(metricsRepo.findRepositoriesByUser).toHaveBeenCalledWith('user-1')
-    expect(result).toBe(repos)
+    expect(result).toEqual([{ ...repo, commitCount: 7, linesAdded: 120 }])
   })
 
   it('getDashboardMetrics fetches via redis.getOrSet and calls getDailyMetrics', async () => {
