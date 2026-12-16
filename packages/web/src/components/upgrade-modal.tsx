@@ -32,7 +32,7 @@ const PLANS = [
     description: 'Your complete coding story',
     features: [
       'Everything in Free',
-      'Full history — every commit ever',
+      'Full history, every commit ever',
       'Year in Code (Wrapped-style recap)',
       'Rank pills on public profile',
       'Unlimited streak freezes',
@@ -180,7 +180,7 @@ export function UpgradeModal({ open, onOpenChange, currentPlan = 'FREE', headlin
                     <div className="mt-4 flex items-baseline gap-1">
                       {isTeam ? (
                         <div>
-                          <span className="text-2xl font-bold text-slate-600">—</span>
+                          <span className="text-2xl font-bold text-slate-600">-</span>
                           <p className="mt-1 text-[11px] text-slate-600">Para times de 5–50 devs</p>
                         </div>
                       ) : (

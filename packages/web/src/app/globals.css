@@ -208,6 +208,10 @@ body::before {
   font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
+/* numeral em serifa mantém a fonte de exibição */
+.font-display.tabular {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+}
 
 /* Linha de caderno: filete fino que divide seções sem caixa. */
 .rule {

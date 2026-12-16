@@ -206,7 +206,7 @@ export default function TeamDetailPage({ params }: PageProps) {
       <div className="rounded-xl border border-border bg-surface-2/50 p-6 text-center">
         <p className="text-sm font-semibold text-slate-400">Team analytics coming soon</p>
         <p className="mt-1 text-xs text-slate-600">
-          Velocity charts, leaderboard, burnout detector, and reports — arriving with the Team Plan launch.
+          Velocity charts, leaderboard, burnout detector, and reports, arriving with the Team Plan launch.
         </p>
       </div>
     </div>

@@ -124,7 +124,7 @@ function CustomTooltip({
 }
 
 function buildAxisFormatter(data: ChartDataPoint[]) {
-  if (data.length === 0) return { fmt: () => '', fmtTip: () => '', interval: 0 as const }
+  if (data.length === 0) return { fmt: () => '', fmtTip: () => '', interval: 0 as const, ticks: undefined as string[] | undefined }
 
   // Parse as UTC — dates from DB are "2026-05-07T00:00:00.000Z". Without timeZone:UTC
   // toLocaleDateString would shift the date back one day for users in UTC- timezones.
@@ -158,9 +158,24 @@ function buildAxisFormatter(data: ChartDataPoint[]) {
   }
 
   const targetTicks = 7
-  const interval = Math.max(0, Math.floor(data.length / targetTicks) - 1)
+  let interval = Math.max(0, Math.floor(data.length / targetTicks) - 1)
 
-  return { fmt, fmtTip, interval }
+  // Em meses/anos, um tick por período (o primeiro ponto de cada um), senão os rótulos repetem ("Jun Jun Aug Aug").
+  let ticks: string[] | undefined
+  if (mode !== 'day') {
+    const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date))
+    const seen = new Set<string>()
+    const firsts: string[] = []
+    for (const p of sorted) {
+      const k = fmt(p.date)
+      if (!seen.has(k)) { seen.add(k); firsts.push(p.date) }
+    }
+    const step = Math.max(1, Math.ceil(firsts.length / 8))
+    ticks = firsts.filter((_, i) => i % step === 0)
+    interval = 0
+  }
+
+  return { fmt, fmtTip, interval, ticks }
 }
 
 export function ActivityChart({
@@ -174,7 +189,7 @@ export function ActivityChart({
   emptyTitle,
   emptyDescription,
 }: ActivityChartProps) {
-  const { fmt, fmtTip, interval } = useMemo(() => buildAxisFormatter(data), [data])
+  const { fmt, fmtTip, interval, ticks } = useMemo(() => buildAxisFormatter(data), [data])
   const allZero = data.length > 0 && data.every((d) => d.value === 0)
 
   if (loading) return <Skeleton style={{ height }} className="w-full" />
@@ -205,6 +220,7 @@ export function ActivityChart({
     tickLine: false,
     dy: 8,
     interval,
+    ticks,
     minTickGap: 24,
   }
   const yAxisProps = {

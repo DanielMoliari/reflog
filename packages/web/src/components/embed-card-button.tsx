@@ -45,7 +45,7 @@ export function EmbedCardButton({ username }: EmbedCardButtonProps) {
             Embed your reflog card
           </p>
           <p className="mb-3 text-xs text-slate-600">
-            Drop this into any README or webpage — the card updates automatically.
+            Drop this into any README or webpage, the card updates automatically.
           </p>
 
           <Tabs.Root defaultValue="md">

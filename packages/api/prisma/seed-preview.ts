@@ -214,7 +214,7 @@ async function main() {
   )
   const maxH = Math.max(...hours)
   const peakHour = hours.indexOf(maxH)
-  await set(`analytics:hourly:${user.id}`, { hours, peakHour, peakRatio: maxH / hours.reduce((a, b) => a + b, 0) })
+  await set(`analytics:hourly:${user.id}`, { hours, peakHour, peakRatio: maxH / (hours.reduce((a, b) => a + b, 0) / 24) })
 
   for (const { def, row } of repoRows) {
     await set(`analytics:repo-insight:${row.id}`, {

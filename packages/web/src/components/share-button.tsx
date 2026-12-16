@@ -16,16 +16,16 @@ interface ShareButtonProps {
 
 function buildLinkedInPost(totalCommits: number, currentStreak: number | null, activeDays: number, url: string): string {
   const streakLine = currentStreak && currentStreak > 0
-    ? `🔥 ${currentStreak}-day active streak\n`
+    ? `${currentStreak}-day active streak\n`
     : ''
-  return `Just hit ${formatNumber(totalCommits)} commits tracked on reflog — my developer pulse in one view.
+  return `Just hit ${formatNumber(totalCommits)} commits tracked on reflog, my developer pulse in one view.
 
-${streakLine}📅 ${activeDays} active days in the last year
-💻 All my GitHub stats, languages, and contribution patterns in one place
+${streakLine}${activeDays} active days in the last year
+All my GitHub stats, languages, and contribution patterns in one place
 
-If you're a developer who likes tracking your progress like an athlete, check out reflog — Strava for developers.
+If you're a developer who likes tracking your progress like an athlete, check out reflog, Strava for developers.
 
-👉 ${url}`
+${url}`
 }
 
 function LinkedInIcon() {
@@ -52,7 +52,7 @@ export function ShareButton({ username, totalCommits, currentStreak, activeDays 
   const postText = buildLinkedInPost(totalCommits, currentStreak, activeDays, profileUrl)
   const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(profileUrl)}`
   const twitterShareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-    `Just hit ${formatNumber(totalCommits)} commits tracked on reflog — my developer pulse in one view.\n\n${currentStreak && currentStreak > 0 ? `🔥 ${currentStreak}-day streak · ` : ''}📅 ${activeDays} active days this year\n\n👉 ${profileUrl}`
+    `Just hit ${formatNumber(totalCommits)} commits tracked on reflog, my developer pulse in one view.\n\n${currentStreak && currentStreak > 0 ? `${currentStreak}-day streak · ` : ''}${activeDays} active days this year\n\n${profileUrl}`
   )}`
 
   function copyLink() {

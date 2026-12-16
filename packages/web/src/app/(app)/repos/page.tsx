@@ -828,7 +828,7 @@ function LangEvolutionView({ isFree, onUpgrade }: {
                 Evolution based on the last 90 days
               </p>
               <p className="mt-0.5 text-xs text-slate-400">
-                Upgrade to PRO to see how your stack has evolved since your first commit — all years.
+                Upgrade to PRO to see how your stack has evolved since your first commit, all years.
               </p>
             </div>
             <button

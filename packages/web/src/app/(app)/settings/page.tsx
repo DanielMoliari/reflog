@@ -57,7 +57,11 @@ function SettingsPageInner() {
   const openUpgradeModal = useUpgradeModalStore((s) => s.openModal)
   const [activeSection, setActiveSection] = useState<Section>('profile')
 
-  const { data, loading } = useQuery<{ me: UserType }>(ME_QUERY)
+  // evita divergência de hidratação quando o cache do Apollo já tem `me`
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const { data, loading: meLoading } = useQuery<{ me: UserType }>(ME_QUERY)
+  const loading = meLoading || !mounted
   const { data: reposData } = useQuery<{ repositories: Repository[] }>(REPOSITORIES_QUERY)
   const { data: billingData } = useQuery<{ billingStatus: BillingStatus }>(BILLING_STATUS_QUERY)
 
@@ -69,7 +73,7 @@ function SettingsPageInner() {
   const [createCheckout] = useMutation<{ createCheckoutSession: { url: string } }>(CREATE_CHECKOUT_SESSION)
   const [deleteAccountMutation, { loading: deleting }] = useMutation(DELETE_ACCOUNT)
 
-  const user = data?.me
+  const user = mounted ? data?.me : undefined
   const repos = reposData?.repositories ?? []
   const billingStatus = billingData?.billingStatus
 
@@ -213,7 +217,7 @@ function SettingsPageInner() {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">Profile</h2>
+          <h2 className="font-display text-3xl text-slate-100">Profile</h2>
           <p className="mt-0.5 text-xs text-slate-500">Manage how your name appears across reflog.</p>
         </div>
 
@@ -261,7 +265,7 @@ function SettingsPageInner() {
                   </a>
                 </Button>
               </div>
-              <p className="mt-1 text-[11px] text-slate-600">Your handle comes from GitHub — not editable</p>
+              <p className="mt-1 text-[11px] text-slate-600">Your handle comes from GitHub, not editable</p>
             </div>
           )}
 
@@ -285,7 +289,7 @@ function SettingsPageInner() {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">Connections</h2>
+          <h2 className="font-display text-3xl text-slate-100">Connections</h2>
           <p className="mt-0.5 text-xs text-slate-500">Manage connected services and sync preferences.</p>
         </div>
 
@@ -325,7 +329,7 @@ function SettingsPageInner() {
                 <p className="text-[11px] text-slate-600">
                   {autoSyncEnabled
                     ? 'Your metrics update automatically in the background'
-                    : 'Manual syncs only — click Sync to refresh'}
+                    : 'Manual syncs only, click Sync to refresh'}
                 </p>
               </div>
               <Switch
@@ -375,7 +379,7 @@ function SettingsPageInner() {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">Notifications</h2>
+          <h2 className="font-display text-3xl text-slate-100">Notifications</h2>
           <p className="mt-0.5 text-xs text-slate-500">Choose what reflog notifies you about.</p>
         </div>
 
@@ -443,13 +447,13 @@ function SettingsPageInner() {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">Billing</h2>
+          <h2 className="font-display text-3xl text-slate-100">Billing</h2>
           <p className="mt-0.5 text-xs text-slate-500">Manage your subscription and payment method.</p>
         </div>
 
         {billingSuccess && (
           <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-            Payment confirmed — your plan has been upgraded.
+            Payment confirmed, your plan has been upgraded.
           </div>
         )}
         {billingCanceled && (
@@ -535,7 +539,7 @@ function SettingsPageInner() {
 
         {billingStatus && !billingStatus.configured && (
           <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-            Stripe is not configured in this environment yet. Billing controls are read-only — payments will be enabled soon.
+            Stripe is not configured in this environment yet. Billing controls are read-only, payments will be enabled soon.
           </div>
         )}
 
@@ -551,8 +555,8 @@ function SettingsPageInner() {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-sm font-semibold text-danger">Danger zone</h2>
-          <p className="mt-0.5 text-xs text-slate-500">Irreversible actions — proceed with care.</p>
+          <h2 className="font-display text-3xl text-danger">Danger zone</h2>
+          <p className="mt-0.5 text-xs text-slate-500">Irreversible actions, proceed with care.</p>
         </div>
 
         <div className="rounded-lg border border-border-2 bg-surface p-4 flex items-start justify-between gap-4">

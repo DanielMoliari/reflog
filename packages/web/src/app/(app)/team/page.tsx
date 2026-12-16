@@ -12,9 +12,9 @@ import type { Team, User } from '@/graphql/types'
 import { TeamWaitlistForm } from '@/components/team-waitlist-form'
 
 const TEAM_PREVIEW_FEATURES = [
-  { Icon: BarChart2, title: 'Team Dashboard', desc: 'See who is shipping and who is stuck — before it becomes a problem' },
+  { Icon: BarChart2, title: 'Team Dashboard', desc: 'See who is shipping and who is stuck, before it becomes a problem' },
   { Icon: AlertTriangle, title: 'Health signals', desc: 'Know when someone is overloaded or when your team has a bottleneck' },
-  { Icon: FileText, title: 'Reports', desc: 'Engineering updates ready to share — no manual work required' },
+  { Icon: FileText, title: 'Reports', desc: 'Engineering updates ready to share, no manual work required' },
 ]
 
 export default function TeamPage() {
@@ -45,7 +45,7 @@ export default function TeamPage() {
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 mb-2">Team</p>
         <h1 className="text-3xl font-black text-slate-100">Engineering Team Dashboard</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Team visibility without micromanagement — real GitHub data, not spreadsheets.
+          Team visibility without micromanagement, real GitHub data, not spreadsheets.
         </p>
       </div>
 
@@ -61,9 +61,9 @@ export default function TeamPage() {
             <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-accent mb-4">
               <Sparkles className="h-3 w-3" /> Coming Soon
             </div>
-            <h2 className="text-2xl font-bold text-slate-100 mb-3">Team Plan — Coming Soon</h2>
+            <h2 className="text-2xl font-bold text-slate-100 mb-3">Team Plan: coming soon</h2>
             <p className="text-slate-400 max-w-lg mx-auto text-sm leading-relaxed">
-              Everything you need to understand how your team is doing — without asking them.
+              Everything you need to understand how your team is doing, without asking them.
               Real signals, not surveillance.
             </p>
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto text-left">

@@ -3,10 +3,12 @@
 import { use, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@apollo/client/react'
-import { Flame, Calendar, ChevronDown, Sparkles } from 'lucide-react'
+import { Calendar, ChevronDown, Sparkles } from 'lucide-react'
 import { METRICS_QUERY, STREAK_QUERY, ME_QUERY } from '@/graphql/queries'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Reveal } from '@/components/log/reveal'
+import { CountUp } from '@/components/log/count-up'
 import { ActivityChart } from '@/components/activity-chart'
 import { useUpgradeModalStore } from '@/store/upgrade-modal-store'
 import type { DailyMetrics, StreakData, User } from '@/graphql/types'
@@ -26,22 +28,48 @@ function formatLarge(n: number): string {
 }
 
 
-function BigStat({
-  label, value, sub, color = 'text-slate-100', border = 'border-border', from = 'from-slate-900',
-  partialNote,
-}: {
-  label: string; value: string | number; sub?: string
-  color?: string; border?: string; from?: string
-  partialNote?: string
-}) {
+/** Linha do livro-razão: rótulo, pontilhado e valor em serifa. */
+function LedgerRow({ index, label, value, sub }: { index: number; label: string; value: string | number; sub?: string }) {
   return (
-    <div className={`rounded-2xl border ${border} bg-gradient-to-br ${from} to-slate-950 p-6`}>
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{label}</p>
-      <p className={`mt-2 text-5xl font-black tabular-nums leading-none ${color}`}>{value}</p>
-      {sub && <p className="mt-2 text-xs text-slate-600">{sub}</p>}
-      {partialNote && (
-        <p className="mt-2 text-[10px] text-amber-500/70 font-medium">{partialNote}</p>
-      )}
+    <div className="flex items-baseline gap-3 py-4">
+      <span className="label w-14 shrink-0 text-slate-600">{`HEAD@{${index}}`}</span>
+      <span className="text-sm text-slate-300">{label}</span>
+      <span className="mb-1 h-px min-w-6 flex-1 self-end border-b border-dotted border-border-2" aria-hidden />
+      <span className="text-right">
+        <span className="font-display tabular text-4xl leading-none text-slate-100">{value}</span>
+        {sub && <span className="label mt-1 block text-slate-600">{sub}</span>}
+      </span>
+    </div>
+  )
+}
+
+/** Mês como coluna de pontos: cada ponto vale uma fração do mês de pico. */
+function MonthDots({ commits, max, peak, label }: { commits: number; max: number; peak: boolean; label: string }) {
+  const ROWS = 10
+  const filled = commits > 0 ? Math.max(1, Math.round((commits / max) * ROWS)) : 0
+  return (
+    <div className="flex flex-col items-center gap-2" title={`${label}: ${commits} commits`}>
+      <div className="flex h-[132px] w-full flex-col-reverse items-center justify-start gap-[5px]">
+        {Array.from({ length: ROWS }).map((_, r) => {
+          const on = r < filled
+          return (
+            <span
+              key={r}
+              className="block rounded-full"
+              style={{
+                width: on ? 11 : 4,
+                height: on ? 11 : 4,
+                marginTop: on ? 0 : 3.5,
+                marginBottom: on ? 0 : 3.5,
+                background: on ? (peak ? 'var(--color-accent)' : '#d9761f') : 'var(--color-border-2)',
+                opacity: on ? (peak ? 1 : 0.55 + 0.4 * ((r + 1) / ROWS)) : 0.7,
+              }}
+            />
+          )
+        })}
+      </div>
+      <p className="label text-slate-600">{label}</p>
+      <p className={`tabular text-[11px] ${commits > 0 ? (peak ? 'text-accent' : 'text-slate-400') : 'text-slate-700'}`}>{commits || '-'}</p>
     </div>
   )
 }
@@ -119,14 +147,16 @@ export default function YearInCodePage({ params }: PageProps) {
   return (
     <div className="space-y-8">
       {/* Header with year dropdown */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 mb-2">Year in Code</p>
-          <div className="flex items-center gap-3">
-            <h1 className="text-4xl font-black text-slate-100">{selectedYear}</h1>
-            {isCurrentYear && <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">in progress</span>}
+          <p className="label text-slate-600 mb-3">{`YEAR IN CODE · HEAD@{${CURRENT_YEAR - selectedYear}}`}</p>
+          <div className="flex items-baseline gap-4">
+            <h1 className="font-display tabular text-[88px] leading-[0.85] tracking-tight text-slate-100 sm:text-[128px]">{selectedYear}</h1>
+            {isCurrentYear && <span className="label rounded-sm border border-accent/40 px-2 py-1 text-accent">in progress</span>}
           </div>
-          <p className="mt-1 text-sm text-slate-500">Every commit, line, and streak — distilled.</p>
+          <p className="mt-4 max-w-md text-sm text-slate-500">
+            The year as it sits in the log: <em className="font-display not-italic text-slate-300">every commit, line and streak</em>, counted once.
+          </p>
         </div>
 
         {/* Year selector */}
@@ -134,7 +164,8 @@ export default function YearInCodePage({ params }: PageProps) {
           <select
             value={selectedYear}
             onChange={(e) => handleYearChange(parseInt(e.target.value, 10))}
-            className="cursor-pointer appearance-none rounded-xl border border-border bg-surface px-4 py-2.5 pr-9 text-sm font-semibold text-slate-200 transition-colors hover:border-border-2 focus:outline-none"
+            aria-label="Select year"
+            className="cursor-pointer appearance-none rounded-md border border-border bg-surface px-4 py-2.5 pr-9 text-sm font-semibold text-slate-200 transition-colors hover:border-border-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             {YEAR_OPTIONS.map((y) => (
               <option key={y} value={y}>{y}{y === CURRENT_YEAR ? ' (now)' : ''}</option>
@@ -178,81 +209,61 @@ export default function YearInCodePage({ params }: PageProps) {
             </div>
           ) : (
             <>
-              {/* Big stats grid — always visible, partial label under each number */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <BigStat label="Total commits" value={formatLarge(stats.commits)} sub="tracked repos"
-                  color="text-cyan-400" border="border-cyan-500/20" from="from-cyan-950/40"
-                  partialNote={partialLabel} />
-                <BigStat label="Lines written" value={formatLarge(stats.additions)}
-                  sub={`${formatLarge(stats.deletions)} deleted`}
-                  color="text-emerald-400" border="border-emerald-500/20" from="from-emerald-950/30"
-                  partialNote={partialLabel} />
-                <BigStat label="Active days" value={stats.activeDays}
-                  sub={`of ${isCurrentYear ? new Date().getUTCDate() + new Date().getUTCMonth() * 30 : 365} days`}
-                  color="text-slate-100"
-                  partialNote={partialLabel} />
-                <BigStat label="PRs opened" value={stats.prsOpened} sub={`${stats.prsMerged} merged`}
-                  color="text-violet-400" border="border-violet-500/20" from="from-violet-950/30"
-                  partialNote={partialLabel} />
-                <BigStat label="Code reviews" value={stats.reviews} sub="reviews done"
-                  color="text-amber-400" border="border-amber-500/20" from="from-amber-950/30"
-                  partialNote={partialLabel} />
-                <BigStat label="Best day" value={stats.bestDay}
-                  sub={stats.bestDayDate ? `commits on ${stats.bestDayDate}` : 'commits'}
-                  color="text-orange-400" border="border-orange-500/20" from="from-orange-950/30"
-                  partialNote={partialLabel} />
-              </div>
-
-              {/* Longest streak callout */}
-              {longestStreak > 0 && (
-                <div className="flex items-center gap-4 rounded-2xl border border-orange-500/25 bg-gradient-to-r from-orange-500/10 to-amber-500/5 px-6 py-4">
-                  <Flame className="h-8 w-8 text-orange-400 shrink-0" fill="currentColor" />
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-orange-400/70">Best streak all-time</p>
-                    <p className="text-3xl font-black text-orange-300">
-                      {longestStreak} <span className="text-base font-normal text-orange-400/60">days</span>
-                    </p>
+              {/* Hero: commits em destaque + livro-razão com o restante */}
+              <Reveal>
+                <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                  <div className="flex flex-col justify-between bg-surface p-7">
+                    <p className="label text-slate-600">Total commits</p>
+                    <div className="my-6">
+                      <p className="font-display tabular text-[96px] leading-[0.85] text-accent sm:text-[136px]">
+                        <CountUp value={stats.commits} />
+                      </p>
+                      <p className="mt-3 text-sm text-slate-500">across tracked repositories</p>
+                    </div>
+                    {longestStreak > 0 ? (
+                      <div className="border-t border-border pt-4">
+                        <p className="label text-slate-600">Best streak all-time</p>
+                        <p className="mt-1 font-display tabular text-4xl text-slate-100">
+                          {longestStreak} <span className="text-base text-slate-500">days</span>
+                        </p>
+                      </div>
+                    ) : <span />}
+                    {partialLabel && <p className="label mt-3 text-amber-500/80">{partialLabel}</p>}
+                  </div>
+                  <div className="divide-y divide-border bg-surface px-7 py-3">
+                    <LedgerRow index={0} label="Lines written" value={formatLarge(stats.additions)} sub={`${formatLarge(stats.deletions)} deleted`} />
+                    <LedgerRow index={1} label="Active days" value={stats.activeDays} sub={`of ${isCurrentYear ? Math.min(365, Math.round((Date.now() - new Date(selectedYear, 0, 1).getTime()) / 86400000)) : 365} days`} />
+                    <LedgerRow index={2} label="Best day" value={stats.bestDay} sub={stats.bestDayDate ? stats.bestDayDate : 'commits'} />
+                    <LedgerRow index={3} label="PRs opened" value={stats.prsOpened} sub={`${stats.prsMerged} merged`} />
+                    <LedgerRow index={4} label="Code reviews" value={stats.reviews} sub="reviews done" />
                   </div>
                 </div>
-              )}
+              </Reveal>
 
               {/* Month-by-month breakdown — always visible */}
               <Card>
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Month by month</p>
+                  <p className="label text-slate-600">Month by month</p>
                   {partialLabel && (
-                    <span className="text-[10px] text-amber-500/70 font-medium">{partialLabel}</span>
+                    <span className="label text-amber-500/80">{partialLabel}</span>
                   )}
                 </div>
-                <div className="grid grid-cols-6 gap-2 lg:grid-cols-12">
-                  {stats.byMonth.map((m, i) => {
+                <div className="grid grid-cols-6 gap-x-1 gap-y-5 lg:grid-cols-12">
+                  {(() => {
                     const maxCommits = Math.max(...stats.byMonth.map((x) => x.commits), 1)
-                    const pct = (m.commits / maxCommits) * 100
-                    const isPeak = m.commits === maxCommits && m.commits > 0
-                    return (
-                      <div key={i} className="flex flex-col items-center gap-1.5">
-                        <div className="w-full h-16 flex items-end justify-center">
-                          <div
-                            className={`w-full rounded-t-sm ${isPeak ? 'bg-accent' : 'bg-surface-2'}`}
-                            style={{ height: `${Math.max(pct, 3)}%` }}
-                          />
-                        </div>
-                        <p className="text-[9px] text-slate-600">{MONTH_NAMES[i]}</p>
-                        {m.commits > 0 && (
-                          <p className="text-[9px] font-semibold tabular-nums text-slate-500">{m.commits}</p>
-                        )}
-                      </div>
-                    )
-                  })}
+                    return stats.byMonth.map((m, i) => (
+                      <MonthDots key={i} commits={m.commits} max={maxCommits} label={MONTH_NAMES[i]!} peak={m.commits === maxCommits && m.commits > 0} />
+                    ))
+                  })()}
                 </div>
               </Card>
 
               {/* Daily commit activity chart — always visible */}
               <Card>
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Daily commit activity</p>
+                  <p className="label text-slate-600">Daily commit activity</p>
                   {partialLabel && (
-                    <span className="text-[10px] text-amber-500/70 font-medium">{partialLabel}</span>
+                    <span className="label text-amber-500/80">{partialLabel}</span>
                   )}
                 </div>
                 <ActivityChart data={chartData} type="area" height={160} loading={metricsLoading} />
@@ -271,7 +282,7 @@ export default function YearInCodePage({ params }: PageProps) {
                         You&apos;re viewing the last 90 days of history
                       </p>
                       <p className="mt-1 text-sm text-slate-400">
-                        Your real {selectedYear} numbers could be much higher. PRO unlocks your full history — every commit you&apos;ve ever made.
+                        Your real {selectedYear} numbers could be much higher. PRO unlocks your full history, every commit you&apos;ve ever made.
                       </p>
                     </div>
                     <button

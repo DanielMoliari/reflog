@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 interface HourlyActivityProps {
   hours: number[]          // 24 entries, UTC
@@ -19,6 +19,16 @@ function fmtHour(h: number): string {
 // Same aesthetic as activity-radial — gradient fill, soft glow underlay, JetBrains Mono labels.
 export function HourlyActivity({ hours, peakHour, height = 160 }: HourlyActivityProps) {
   const [hover, setHover] = useState<number | null>(null)
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+  const [W, setW] = useState(480)
+  // viewBox = largura real: textos em 1:1, sem escalar a fonte junto com o gráfico
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => { if (e) setW(Math.max(240, Math.round(e.contentRect.width))) })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   const layout = useMemo(() => {
     const max = Math.max(...hours, 1)
@@ -27,7 +37,6 @@ export function HourlyActivity({ hours, peakHour, height = 160 }: HourlyActivity
   }, [hours])
 
   const PAD = { top: 12, right: 8, bottom: 22, left: 8 }
-  const W = 480
   const H = height
   const innerW = W - PAD.left - PAD.right
   const innerH = H - PAD.top - PAD.bottom
@@ -35,8 +44,8 @@ export function HourlyActivity({ hours, peakHour, height = 160 }: HourlyActivity
   const barW = (innerW - barGap * 23) / 24
 
   return (
-    <div className="relative" style={{ width: '100%' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+    <div ref={wrapRef} className="relative" style={{ width: '100%' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block w-full">
         <defs>
           <linearGradient id="ha-peak" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#ff7a4a" stopOpacity="1" />
@@ -92,7 +101,7 @@ export function HourlyActivity({ hours, peakHour, height = 160 }: HourlyActivity
                 style={{ transition: 'stroke 150ms' }}
               />
               {/* Hour label every 4 hours, plus peak */}
-              {(h % 4 === 0 || isPeak) && (
+              {((h % 4 === 0 && Math.abs(h - peakHour) > 1) || isPeak) && (
                 <text
                   x={x + barW / 2}
                   y={H - 6}

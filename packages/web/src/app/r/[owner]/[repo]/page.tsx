@@ -325,7 +325,6 @@ export default async function RepoPage({ params }: PageProps) {
                   <div key={c.login} className="flex items-center gap-3">
                     <span className="tabular w-4 shrink-0 text-right text-[10px] text-slate-600">{i + 1}</span>
                     {c.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img src={c.avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full ring-1 ring-border-2" />
                     ) : (
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[11px] font-semibold text-slate-300">{c.login[0]?.toUpperCase()}</div>

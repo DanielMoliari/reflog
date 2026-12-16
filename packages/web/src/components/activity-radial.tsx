@@ -45,7 +45,7 @@ export function ActivityRadial({ data, size = 320 }: ActivityRadialProps) {
 
   const cx = size / 2
   const cy = size / 2
-  const rOut = size / 2 - 6
+  const rOut = size / 2 - 28
   const rIn = size / 2 - 80
   const segAngle = 360 / 7
   const peakDow = dist.counts.indexOf(dist.max)
@@ -117,7 +117,7 @@ export function ActivityRadial({ data, size = 320 }: ActivityRadialProps) {
           BUSIEST
         </text>
         <text x={cx} y={cy + 14} textAnchor="middle" fontSize="22" fill="#efe8d6" fontWeight={700} fontFamily="var(--font-fraunces), serif">
-          {dist.total > 0 ? DOW[peakDow] : '—'}
+          {dist.total > 0 ? DOW[peakDow] : '-'}
         </text>
         {dist.total > 0 && (
           <text x={cx} y={cy + 32} textAnchor="middle" fontSize="10" fill="#8a836f">

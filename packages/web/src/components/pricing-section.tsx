@@ -154,7 +154,7 @@ export function PricingSection() {
                   <p className="mt-0.5 text-xs text-slate-500">{plan.description}</p>
                   <div className="mt-3 flex items-baseline gap-1">
                     {isTeam ? (
-                      <span className="text-2xl font-bold text-slate-400">—</span>
+                      <span className="text-2xl font-bold text-slate-400">-</span>
                     ) : (
                       <>
                         <span className="tabular text-4xl font-black text-slate-100">${price}</span>
@@ -230,21 +230,21 @@ export function PricingSection() {
                   <td className="px-5 py-3 text-slate-400">{label}</td>
                   <td className="px-5 py-3 text-center">
                     {typeof free === 'boolean' ? (
-                      free ? <Check className="mx-auto h-4 w-4 text-slate-500" /> : <span className="text-slate-700">—</span>
+                      free ? <Check className="mx-auto h-4 w-4 text-slate-500" /> : <span className="text-slate-700">-</span>
                     ) : (
                       <span className="text-slate-500">{free}</span>
                     )}
                   </td>
                   <td className="px-5 py-3 text-center">
                     {typeof pro === 'boolean' ? (
-                      pro ? <Check className="mx-auto h-4 w-4 text-cyan-400" /> : <span className="text-slate-700">—</span>
+                      pro ? <Check className="mx-auto h-4 w-4 text-cyan-400" /> : <span className="text-slate-700">-</span>
                     ) : (
                       <span className="font-medium text-cyan-400">{pro}</span>
                     )}
                   </td>
                   <td className="px-5 py-3 text-center">
                     {typeof team === 'boolean' ? (
-                      team ? <Check className="mx-auto h-4 w-4 text-slate-300" /> : <span className="text-slate-700">—</span>
+                      team ? <Check className="mx-auto h-4 w-4 text-slate-300" /> : <span className="text-slate-700">-</span>
                     ) : (
                       <span className="font-medium text-slate-300">{team}</span>
                     )}

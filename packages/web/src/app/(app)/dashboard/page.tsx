@@ -271,9 +271,9 @@ export default function DashboardPage() {
                 </div>
               )}
               {!streakLoading && (
-                <div className="mt-6 max-w-[280px]">
+                <div className="mt-6 max-w-[360px]">
                   <div className="mb-2 flex justify-between">
-                    <span className="label">Next marker</span>
+                    <span className="label shrink-0 pr-3">Next marker</span>
                     <span className="label text-slate-300">
                       {nextMilestone ? `${nextMilestone} days · ${nextMilestone - currentStreak} to go` : 'All markers reached'}
                     </span>
@@ -352,7 +352,7 @@ export default function DashboardPage() {
                 You&apos;re viewing the last 90 days of history
               </p>
               <p className="mt-0.5 text-xs text-slate-400">
-                PRO unlocks your full history — every commit, line, and streak since day one.
+                PRO unlocks your full history, every commit, line, and streak since day one.
               </p>
             </div>
             <button
@@ -424,7 +424,7 @@ export default function DashboardPage() {
       {/* Recent activity chart */}
       <Card>
         <CardHeader>
-          <CardTitle>Commits — {meta.chartLabel}</CardTitle>
+          <CardTitle>Commits · {meta.chartLabel}</CardTitle>
         </CardHeader>
         <CardContent>
           {metricsLoading ? (
@@ -528,12 +528,12 @@ function PersonalInsights({ insights, loading }: { insights: Insights | undefine
       {/* Productive hours — full width */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <CardTitle className="flex items-center gap-2">
               <Clock className="h-3.5 w-3.5 text-accent" /> Productive hours
             </CardTitle>
             {!hourlyLoading && hasHourly && hourlyActivity && (
-              <div className="flex items-center gap-4 text-[11px]">
+              <div className="flex items-center gap-4 whitespace-nowrap text-[11px]">
                 <span className="text-slate-500">
                   Peak at <span className="tabular font-semibold text-accent">{formatHour(hourlyActivity.peakHour)}</span>
                 </span>
@@ -554,7 +554,7 @@ function PersonalInsights({ insights, loading }: { insights: Insights | undefine
             <HourlyActivity hours={hourlyActivity.hours} peakHour={hourlyActivity.peakHour} height={120} />
           ) : (
             <div className="flex h-[120px] items-center justify-center text-xs text-slate-600">
-              Not enough commit data yet — sync more repos
+              Not enough commit data yet, sync more repos
             </div>
           )}
         </CardContent>

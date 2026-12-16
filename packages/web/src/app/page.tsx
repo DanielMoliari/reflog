@@ -432,7 +432,6 @@ export default function LandingPage() {
               </div>
               <div className="mt-4 flex items-center gap-3">
                 {show?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={show.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover ring-2 ring-ink/80 ring-offset-2 ring-offset-paper" />
                 ) : (
                   <span className="h-12 w-12 rounded-full bg-ink/80" />

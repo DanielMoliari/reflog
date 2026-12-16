@@ -19,7 +19,7 @@ const APP_URL = process.env['NEXT_PUBLIC_APP_URL'] ?? 'https://reflog.app'
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: 'reflog — GitHub activity tracker for developers',
+    default: 'reflog: GitHub activity tracker for developers',
     template: '%s | reflog',
   },
   description:
@@ -40,13 +40,13 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: APP_URL,
     siteName: 'reflog',
-    title: 'reflog — GitHub activity tracker for developers',
+    title: 'reflog: GitHub activity tracker for developers',
     description: 'Track commits, streaks, and PRs across all your repos. The Strava for developers.',
-    images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'reflog — developer metrics dashboard' }],
+    images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'reflog: developer metrics dashboard' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'reflog — GitHub activity tracker for developers',
+    title: 'reflog: GitHub activity tracker for developers',
     description: 'Track commits, streaks, and PRs across all your repos.',
     images: ['/og-default.png'],
   },

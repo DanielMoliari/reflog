@@ -39,7 +39,12 @@ export function CountUp({ value, duration = 1100, format, className }: CountUpPr
       }
       raf = requestAnimationFrame(tick)
     }
-    if (!started.current) setShown(0)
+    // já animou uma vez e o valor mudou (dado chegou depois): anima de novo até o novo valor
+    if (started.current) {
+      run()
+      return () => cancelAnimationFrame(raf)
+    }
+    setShown(0)
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && !started.current) {

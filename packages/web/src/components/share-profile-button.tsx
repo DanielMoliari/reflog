@@ -54,7 +54,7 @@ export function ShareProfileButton() {
             Your shareable profile
           </p>
           <p className="mb-3 text-xs text-slate-600">
-            Anyone can view a curated read-only version — no email or private repos.
+            Anyone can view a curated read-only version, no email or private repos.
           </p>
           <div className="flex items-center gap-2 rounded-md border border-accent/20 bg-accent/5 px-2.5 py-1.5">
             <span className="flex-1 truncate font-mono text-xs text-accent">{url}</span>

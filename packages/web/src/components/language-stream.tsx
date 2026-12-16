@@ -86,7 +86,7 @@ export function LanguageStream({ years, series, height = 320 }: LanguageStreamPr
         className="flex items-center justify-center rounded-lg border border-dashed border-border text-xs text-slate-600"
         style={{ height }}
       >
-        Not enough history yet — sync more repos
+        Not enough history yet, sync more repos
       </div>
     )
   }

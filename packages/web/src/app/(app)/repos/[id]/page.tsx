@@ -187,7 +187,7 @@ export default function RepoDetailPage({ params }: { params: Promise<{ id: strin
                   </span>
                 )}
               </div>
-              <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-100">{name}</h1>
+              <h1 className="mt-3 break-words font-display text-5xl leading-[0.95] tracking-tight text-slate-100 sm:text-7xl">{name}</h1>
               {d.description && (
                 <p className="mt-2 max-w-2xl text-sm text-slate-400">{d.description}</p>
               )}
@@ -227,7 +227,7 @@ export default function RepoDetailPage({ params }: { params: Promise<{ id: strin
 
       {/* ─── Quick stats — only for public repos ────────────────────────── */}
       {!isPrivate && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
           <StatTile icon={Star}        label="Stars"       value={d.stars}      color="amber" />
           <StatTile icon={GitFork}     label="Forks"       value={d.forks}      color="violet" />
           <StatTile icon={Eye}         label="Watchers"    value={d.watchers}   color="teal" />
@@ -460,7 +460,7 @@ export default function RepoDetailPage({ params }: { params: Promise<{ id: strin
       <Card>
         <div className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
           <MetaRow icon={Calendar} label="Created"  value={new Date(d.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} />
-          <MetaRow icon={Activity} label="Last push" value={d.pushedAt ? formatRelative(d.pushedAt) : '—'} />
+          <MetaRow icon={Activity} label="Last push" value={d.pushedAt ? formatRelative(d.pushedAt) : '-'} />
           <MetaRow icon={HardDrive} label="Size"     value={d.sizeKb >= 1024 ? `${(d.sizeKb / 1024).toFixed(1)} MB` : `${d.sizeKb.toLocaleString()} KB`} />
           <MetaRow icon={Scale} label="License"      value={d.license ?? 'No license'} />
         </div>
@@ -593,21 +593,13 @@ function FileHotspotsSection({ hotspots }: { hotspots: FileHotspot[] }) {
 function StatTile({ icon: Icon, label, value, color }: {
   icon: typeof Star; label: string; value: number; color: 'amber' | 'violet' | 'teal' | 'orange' | 'slate'
 }) {
-  const palette = {
-    amber:  { bg: 'bg-yellow-500/10', text: 'text-yellow-400' },
-    violet: { bg: 'bg-violet-500/10', text: 'text-violet-400' },
-    teal:   { bg: 'bg-accent/10',     text: 'text-accent' },
-    orange: { bg: 'bg-orange-500/10', text: 'text-orange-400' },
-    slate:  { bg: 'bg-slate-500/10',  text: 'text-slate-400' },
-  }[color]
-
+  const text = color === 'orange' ? 'text-accent' : 'text-slate-500'
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <div className={`mb-2 flex h-7 w-7 items-center justify-center rounded-lg ${palette.bg}`}>
-        <Icon className={`h-3.5 w-3.5 ${palette.text}`} />
-      </div>
-      <p className="tabular text-2xl font-bold text-slate-100">{value.toLocaleString()}</p>
-      <p className="mt-0.5 text-[10px] font-medium uppercase tracking-widest text-slate-600">{label}</p>
+    <div className="bg-surface p-5">
+      <p className="font-display tabular text-5xl leading-none text-slate-100">{value.toLocaleString()}</p>
+      <p className="label mt-3 flex items-center gap-1.5 text-slate-600">
+        <Icon className={`h-3 w-3 ${text}`} /> {label}
+      </p>
     </div>
   )
 }
@@ -650,7 +642,7 @@ function CodeHealthSection({ health }: { health: CodeHealth }) {
   const p = GRADE_PALETTE[grade] ?? GRADE_PALETTE['F']
 
   const bars: { label: string; key: keyof HealthBreakdown; description: string }[] = [
-    { label: 'Churn',       key: 'churn',       description: 'Deletions / total lines changed — lower churn is cleaner' },
+    { label: 'Churn',       key: 'churn',       description: 'Deletions / total lines changed, lower churn is cleaner' },
     { label: 'Consistency', key: 'consistency', description: 'Active days vs repo lifetime' },
     { label: 'Merge rate',  key: 'mergeRate',   description: 'PRs merged vs PRs opened' },
     { label: 'Cadence',     key: 'cadence',     description: 'Weekly commit regularity (low variance = high score)' },
@@ -663,7 +655,7 @@ function CodeHealthSection({ health }: { health: CodeHealth }) {
           <Activity className="h-4 w-4 text-accent" /> Code health
         </CardTitle>
         <p className="mt-1 text-xs text-slate-500">
-          Weighted from churn · consistency · merge rate · cadence — computed from synced data
+          Weighted from churn · consistency · merge rate · cadence, computed from synced data
         </p>
       </CardHeader>
       <CardContent>

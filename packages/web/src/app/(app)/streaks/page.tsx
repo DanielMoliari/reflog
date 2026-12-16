@@ -3,11 +3,13 @@
 import { useState, useMemo } from 'react'
 import { useQuery, useMutation } from '@apollo/client/react'
 import { Flame, CheckCircle2, Target, Snowflake, Sparkles } from 'lucide-react'
-import { StreakBadge } from '@/components/streak-badge'
 import { Heatmap } from '@/components/heatmap'
 import { ActivityChart } from '@/components/activity-chart'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { StreakTape } from '@/components/log/streak-tape'
+import { CountUp } from '@/components/log/count-up'
+import { Reveal } from '@/components/log/reveal'
 import { STREAK_QUERY, HEATMAP_QUERY, METRICS_QUERY, ME_QUERY } from '@/graphql/queries'
 import { USE_STREAK_FREEZE } from '@/graphql/mutations'
 import type { StreakData, HeatmapDay, DailyMetrics, User } from '@/graphql/types'
@@ -99,21 +101,41 @@ export default function StreaksPage() {
 
   return (
     <div className="space-y-6">
-      {/* Compact current streak row */}
-      <div className="flex items-center gap-3 text-sm text-slate-500">
-        <span className="font-medium text-slate-400">Current streak</span>
-        {streakLoading ? (
-          <Skeleton className="h-5 w-16" />
-        ) : (
-          <StreakBadge count={currentStreak} size="sm" active={currentStreak > 0} />
-        )}
-        {streak?.lastActiveDate && (
-          <>
-            <span className="text-slate-700">·</span>
-            <span>Last active {formatRelative(streak.lastActiveDate)}</span>
-          </>
-        )}
-      </div>
+      {/* Hero: sequência atual + fita dos últimos 60 dias */}
+      <Reveal>
+        <Card className="p-0">
+          <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-end">
+            <div>
+              <p className="label text-slate-600">{`CURRENT STREAK · HEAD@{0}`}</p>
+              {streakLoading ? (
+                <Skeleton className="mt-4 h-28 w-40" />
+              ) : (
+                <p className="mt-3 font-display tabular text-[112px] leading-[0.85] text-accent sm:text-[144px]">
+                  <CountUp value={currentStreak} />
+                </p>
+              )}
+              <p className="mt-3 text-sm text-slate-500">
+                {currentStreak === 1 ? 'day' : 'days'} in a row
+                {streak?.lastActiveDate && <span className="text-slate-600">{` · last active ${formatRelative(streak.lastActiveDate)}`}</span>}
+              </p>
+              <div className="mt-5 flex gap-8 border-t border-border pt-4">
+                <div>
+                  <p className="font-display tabular text-3xl text-slate-100">{longestStreak}</p>
+                  <p className="label mt-1 text-slate-600">best streak</p>
+                </div>
+                <div>
+                  <p className="font-display tabular text-3xl text-slate-100">{activeDays}</p>
+                  <p className="label mt-1 text-slate-600">days coding</p>
+                </div>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <p className="label mb-2 text-slate-600">Last 60 days · one bar per day</p>
+              <StreakTape days={metrics.map((m) => ({ date: m.date, commits: m.commits }))} streak={currentStreak} span={60} height={140} />
+            </div>
+          </div>
+        </Card>
+      </Reveal>
 
       {/* Streak freeze card — visible when streak is active */}
       {!streakLoading && currentStreak > 0 && (
@@ -147,47 +169,17 @@ export default function StreaksPage() {
         </div>
       )}
 
-      {/* Spotify Wrapped 2×2 stats grid */}
-      <div className="grid grid-cols-2 gap-4">
-        {/* Total commits — cyan */}
-        <div className="rounded-xl border border-cyan-500/20 bg-gradient-to-br from-slate-900 to-slate-950 p-5">
-          {streakLoading ? (
-            <Skeleton className="h-10 w-24" />
-          ) : (
-            <p className="tabular text-4xl font-black text-cyan-400">{totalCommits}</p>
-          )}
-          <p className="mt-2 text-xs uppercase tracking-widest text-slate-500">commits this year</p>
-        </div>
-
-        {/* Longest streak — orange */}
-        <div className="rounded-xl border border-orange-500/20 bg-gradient-to-br from-slate-900 to-slate-950 p-5">
-          {streakLoading ? (
-            <Skeleton className="h-10 w-24" />
-          ) : (
-            <p className="tabular text-4xl font-black text-orange-400">{longestStreak}</p>
-          )}
-          <p className="mt-2 text-xs uppercase tracking-widest text-slate-500">day best streak</p>
-        </div>
-
-        {/* Lines added — green */}
-        <div className="rounded-xl border border-green-500/25 bg-gradient-to-br from-green-950/40 to-slate-950 p-5">
-          {streakLoading ? (
-            <Skeleton className="h-10 w-24" />
-          ) : (
-            <p className="tabular text-4xl font-black text-green-400">{formatLarge(totalLinesAdded)}</p>
-          )}
-          <p className="mt-2 text-xs uppercase tracking-widest text-slate-500">lines written</p>
-        </div>
-
-        {/* Active days — cyan/slate */}
-        <div className="rounded-xl border border-cyan-500/20 bg-gradient-to-br from-cyan-950/30 to-slate-950 p-5">
-          {streakLoading ? (
-            <Skeleton className="h-10 w-24" />
-          ) : (
-            <p className="tabular text-4xl font-black text-slate-300">{activeDays}</p>
-          )}
-          <p className="mt-2 text-xs uppercase tracking-widest text-slate-500">days coding</p>
-        </div>
+      {/* Números do ano */}
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border">
+        {[
+          { v: totalCommits.toLocaleString('en-US'), l: 'commits this year', c: 'text-slate-100' },
+          { v: formatLarge(totalLinesAdded), l: 'lines written', c: 'text-slate-100' },
+        ].map((x) => (
+          <div key={x.l} className="bg-surface p-5">
+            {streakLoading ? <Skeleton className="h-10 w-24" /> : <p className={`font-display tabular text-5xl leading-none ${x.c}`}>{x.v}</p>}
+            <p className="label mt-3 text-slate-600">{x.l}</p>
+          </div>
+        ))}
       </div>
 
       {/* FREE plan nudge — history limited to 90 days */}
@@ -203,7 +195,7 @@ export default function StreaksPage() {
                 Stats based on the last 90 days
               </p>
               <p className="mt-0.5 text-xs text-slate-400">
-                PRO unlocks full history — see your best streaks and progress since day one.
+                PRO unlocks full history, see your best streaks and progress since day one.
               </p>
             </div>
             <button
@@ -229,51 +221,41 @@ export default function StreaksPage() {
         </CardContent>
       </Card>
 
-      {/* Milestone badges */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {MILESTONES.map((milestone) => {
-          const achieved = longestStreak >= milestone
-          const isNext = !achieved && currentStreak > 0
-          const daysToGo = milestone - currentStreak
-
-          let badgeClass: string
-          let iconEl: React.ReactNode
-          let statusLabel: string
-          let labelClass: string
-
-          if (achieved) {
-            badgeClass = 'bg-green-500/10 border-green-500/20'
-            iconEl = <CheckCircle2 className="h-5 w-5 text-green-400" />
-            statusLabel = 'Achieved'
-            labelClass = 'text-green-400'
-          } else if (isNext) {
-            badgeClass = 'bg-cyan-500/10 border-cyan-500/20'
-            iconEl = <Target className="h-5 w-5 text-cyan-400" />
-            statusLabel = `${daysToGo} day${daysToGo !== 1 ? 's' : ''} to go`
-            labelClass = 'text-cyan-400'
-          } else {
-            badgeClass = 'bg-slate-800 border-slate-700'
-            iconEl = <Target className="h-5 w-5 text-slate-600" />
-            statusLabel = 'Locked'
-            labelClass = 'text-slate-600'
-          }
-
-          return (
-            <div
-              key={milestone}
-              className={`flex flex-col items-center gap-2 rounded-xl border p-4 ${badgeClass}`}
-            >
-              {iconEl}
-              <p className="text-sm font-semibold text-slate-300">{milestone} days</p>
-              <p className={`text-xs ${labelClass}`}>{statusLabel}</p>
-            </div>
-          )
-        })}
-      </div>
+      {/* Milestones: régua do registro */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Milestones</CardTitle>
+          <p className="label text-slate-600">{longestStreak} day best</p>
+        </CardHeader>
+        <CardContent>
+          <ol className="grid grid-cols-3 gap-y-6 sm:grid-cols-6">
+            {MILESTONES.map((milestone) => {
+              const achieved = longestStreak >= milestone
+              const isNext = !achieved && currentStreak > 0
+              const daysToGo = milestone - currentStreak
+              return (
+                <li key={milestone} className="flex flex-col items-center gap-2 text-center">
+                  <span
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border ${
+                      achieved ? 'border-accent bg-accent text-[#15130e]' : isNext ? 'border-accent/50 text-accent' : 'border-border-2 text-slate-600'
+                    }`}
+                  >
+                    {achieved ? <CheckCircle2 className="h-5 w-5" /> : <Target className="h-5 w-5" />}
+                  </span>
+                  <span className="font-display tabular text-2xl leading-none text-slate-100">{milestone}</span>
+                  <span className={`label ${achieved ? 'text-accent' : 'text-slate-600'}`}>
+                    {achieved ? 'on the record' : isNext ? `${daysToGo} to go` : 'locked'}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </CardContent>
+      </Card>
 
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4 flex-wrap">
-          <h3 className="text-sm font-semibold text-slate-300">Activity over time</h3>
+          <h3 className="font-display text-xl text-slate-200">Activity over time</h3>
           <div className="flex gap-1 rounded-lg border border-border bg-surface p-1">
             {METRIC_RANGES.map(({ label, value }) => (
               <button
