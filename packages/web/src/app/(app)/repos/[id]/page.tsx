@@ -171,8 +171,8 @@ export default function RepoDetailPage({ params }: { params: Promise<{ id: strin
       <Card className="relative overflow-hidden border-border-2">
         <div className="pointer-events-none absolute right-0 top-0 h-48 w-96 rounded-full bg-accent/5 blur-3xl" />
         <div className="relative">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 sm:flex-1">
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-slate-500">{owner}</span>
                 <span className="text-slate-700">/</span>
@@ -506,9 +506,9 @@ function PrTimelineSection({ prs }: { prs: PrImpactRow[] }) {
                   <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${cat.bg} ${cat.text} ${cat.border}`}>
                     {cat.label}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-0">
                     <span className="font-mono text-[11px] text-slate-600 mr-1.5">#{pr.number}</span>
-                    <span className="truncate text-xs font-medium text-slate-200">{pr.title}</span>
+                    <span className="text-xs font-medium text-slate-200">{pr.title}</span>
                   </div>
                   <span className={`shrink-0 text-[10px] font-semibold ${stateStyle.text}`}>
                     {stateStyle.label}

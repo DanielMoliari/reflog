@@ -157,8 +157,8 @@ function buildAxisFormatter(data: ChartDataPoint[]) {
     })
   }
 
-  const targetTicks = 7
-  let interval = Math.max(0, Math.floor(data.length / targetTicks) - 1)
+  // Em dias, o Recharts esconde os rótulos que não cabem (minTickGap só vale sem intervalo fixo).
+  let interval: number | 'preserveStartEnd' = 'preserveStartEnd'
 
   // Em meses/anos, um tick por período (o primeiro ponto de cada um), senão os rótulos repetem ("Jun Jun Aug Aug").
   let ticks: string[] | undefined
