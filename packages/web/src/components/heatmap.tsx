@@ -17,8 +17,9 @@ const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', '']
 // nível -> raio relativo ao passo e cor da tinta
 const RADIUS = [0.1, 0.2, 0.32, 0.42, 0.52]
 const INK = ['#efe8d6', '#8a3d22', '#c04a22', '#ee5524', '#ff5a26']
-const INK_PAPER = ['#15130e', '#e9a88f', '#e27a50', '#e0501f', '#c93a0f']
-const TXT = { dark: '#8a836f', paper: '#6b6453' }
+// no papel as tintas vêm do CSS, para a folha poder virar a versão escura
+const INK_PAPER = ['var(--color-ink)', 'var(--sheet-dot-1)', 'var(--sheet-dot-2)', 'var(--sheet-dot-3)', 'var(--color-press)']
+const TXT = { dark: '#8a836f', paper: 'var(--sheet-text)' }
 
 const METRIC_LABEL: Record<string, string> = {
   COMMITS: 'commits',
@@ -233,7 +234,7 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, paper, 
             return (
               <g key={`${col}-${row}`}>
                 {cell.today && (
-                  <circle cx={cx} cy={cy} r={step * 0.5} fill="none" stroke={paper ? '#c93a0f' : '#ff5a26'} strokeWidth={1} opacity={0.7} />
+                  <circle cx={cx} cy={cy} r={step * 0.5} fill="none" stroke={paper ? 'var(--color-press)' : '#ff5a26'} strokeWidth={1} opacity={0.7} />
                 )}
                 <circle
                   ref={(el) => {

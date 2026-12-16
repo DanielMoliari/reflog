@@ -1,6 +1,7 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Fraunces, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google'
 import { Providers } from '@/components/providers'
+import { SITE_URL } from '@/lib/site'
 import './globals.css'
 
 // Display: serifa com eixo "soft" (números e títulos). Texto: grotesca humanista. Registro: mono de dev.
@@ -14,10 +15,8 @@ const fraunces = Fraunces({
 const hanken = Hanken_Grotesk({ variable: '--font-hanken', subsets: ['latin'], display: 'swap' })
 const jetbrains = JetBrains_Mono({ variable: '--font-jetbrains', subsets: ['latin'], display: 'swap' })
 
-const APP_URL = process.env['NEXT_PUBLIC_APP_URL'] ?? 'https://reflog.app'
-
 export const metadata: Metadata = {
-  metadataBase: new URL(APP_URL),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'reflog: GitHub activity tracker for developers',
     template: '%s | reflog',
@@ -38,7 +37,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: APP_URL,
+    url: SITE_URL,
     siteName: 'reflog',
     title: 'reflog: GitHub activity tracker for developers',
     description: 'Track commits, streaks, and PRs across all your repos. The Strava for developers.',
@@ -61,8 +60,18 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  icons: { icon: '/favicon.svg' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { title: 'reflog', statusBarStyle: 'black' },
 }
+
+export const viewport: Viewport = { themeColor: '#0b0a08' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { Share2, X, Check, Copy } from 'lucide-react'
+import { SITE_URL } from '@/lib/site'
 
 const MILESTONES = [7, 30, 60, 100, 200, 365]
 
@@ -59,7 +60,7 @@ export function StreakMilestoneCard({ streak, username, onDismiss }: StreakMiles
   const label = getMilestoneLabel(milestone)
   const profileUrl = username ? `${window.location.origin}/u/${username}` : null
 
-  const postText = `${milestone}-day coding streak on reflog.\n\n${label}: ${milestone} consecutive days of shipping.\n\nTrack your own dev momentum:\n${profileUrl ?? 'reflog.app'}`
+  const postText = `${milestone}-day coding streak on reflog.\n\n${label}: ${milestone} consecutive days of shipping.\n\nTrack your own dev momentum:\n${profileUrl ?? SITE_URL}`
 
   function flash(k: 'link' | 'post') {
     setCopied(k)
@@ -68,7 +69,7 @@ export function StreakMilestoneCard({ streak, username, onDismiss }: StreakMiles
   const copyLink = () => profileUrl && void navigator.clipboard.writeText(profileUrl).then(() => flash('link'))
   const copyPost = () => void navigator.clipboard.writeText(postText).then(() => flash('post'))
   const shareLinkedIn = () =>
-    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(profileUrl ?? 'https://reflog.app')}`, '_blank', 'noopener,noreferrer,width=600,height=600')
+    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(profileUrl ?? SITE_URL)}`, '_blank', 'noopener,noreferrer,width=600,height=600')
   const shareTwitter = () =>
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(postText)}`, '_blank', 'noopener,noreferrer,width=600,height=500')
 

@@ -26,6 +26,7 @@ import {
 } from '@/graphql/mutations'
 import type { BillingStatus, User as UserType } from '@/graphql/types'
 import { clearAuthenticated, logout } from '@/lib/auth'
+import { SUPPORT_URL } from '@/lib/site'
 import { useUpgradeModalStore } from '@/store/upgrade-modal-store'
 
 type Section = 'profile' | 'connections' | 'billing' | 'notifications' | 'danger'
@@ -545,7 +546,7 @@ function SettingsPageInner() {
 
         <p className="text-[11px] text-slate-600">
           Need help with billing?{' '}
-          <a href="mailto:hello@reflog.app" className="text-accent hover:underline">hello@reflog.app</a>
+          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Open an issue on GitHub</a>
         </p>
       </div>
     )

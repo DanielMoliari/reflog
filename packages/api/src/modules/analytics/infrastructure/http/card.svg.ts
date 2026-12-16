@@ -17,15 +17,22 @@ const LANG_COLORS: Record<string, string> = {
   Java: '#b07219',
 }
 
-const PAPER = '#ece4cf'
-const INK = '#15130e'
-const RED = '#c93a0f'
+export type CardTheme = 'light' | 'dark'
+
+/** Duas impressões da mesma folha: tinta sobre papel (light) e brasa sobre grafite (dark). */
+const PALETTE = {
+  light: { PAPER: '#ece4cf', INK: '#15130e', RED: '#c93a0f', DOTS: ['#15130e', '#e9a88f', '#e27a50', '#e0501f', '#c93a0f'] },
+  dark: { PAPER: '#12110e', INK: '#efe8d6', RED: '#ff5a26', DOTS: ['#efe8d6', '#8a3d22', '#c04a22', '#ee5524', '#ff5a26'] },
+} as const
+type Palette = (typeof PALETTE)[CardTheme]
+
+const DEFAULT_HOST = 'reflog-dev.duckdns.org'
+
 const SERIF = "Georgia, 'Times New Roman', serif"
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
-// nível de intensidade (0 a 4) -> raio e cor do ponto
+// nível de intensidade (0 a 4) -> raio do ponto (a cor vem da paleta)
 const DOT_R = [1.1, 2.2, 3.4, 4.5, 5.6]
-const DOT_FILL = [INK, '#e9a88f', '#e27a50', '#e0501f', RED]
 
 function escSvg(raw: string): string {
   return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -42,7 +49,7 @@ function fmtNum(n: number): string {
 }
 
 /** Marca: grade 3x3 de pontos. */
-function mark(x: number, y: number): string {
+function mark(x: number, y: number, { INK, RED }: Palette): string {
   const R = [
     [0.9, 1.4, 2.4],
     [0.9, 2.1, 3.0],
@@ -66,6 +73,7 @@ function halftone(
   y0: number,
   weeks: number,
   step: number,
+  { DOTS }: Palette,
 ): string {
   const byDay = new Map<string, number>()
   for (const a of activity) {
@@ -82,7 +90,7 @@ function halftone(
       if (d > today) continue
       const level = byDay.get(d.toISOString().slice(0, 10)) ?? 0
       const op = level === 0 ? 0.2 : 1
-      out += `<circle cx="${x0 + c * step + step / 2}" cy="${y0 + r * step + step / 2}" r="${DOT_R[level]}" fill="${DOT_FILL[level]}" opacity="${op}" />`
+      out += `<circle cx="${x0 + c * step + step / 2}" cy="${y0 + r * step + step / 2}" r="${DOT_R[level]}" fill="${DOTS[level]}" opacity="${op}" />`
     }
   }
   return out
@@ -94,7 +102,11 @@ export function renderProfileCard(
     'username' | 'displayName' | 'activeDays' | 'totalCommits' | 'currentStreak' | 'longestStreak' | 'topLanguages'
   > &
     Partial<Pick<PublicProfileData, 'recentActivity'>>,
+  theme: CardTheme = 'light',
+  host: string = DEFAULT_HOST,
 ): string {
+  const palette = PALETTE[theme]
+  const { PAPER, INK, RED } = palette
   const W = 495
   const H = 195
   const PAD = 22
@@ -131,7 +143,7 @@ export function renderProfileCard(
   <rect width="${W}" height="${H}" rx="12" fill="${PAPER}" />
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="11.5" fill="none" stroke="${INK}" stroke-opacity="0.18" />
 
-  ${mark(PAD, 16)}
+  ${mark(PAD, 16, palette)}
   <text x="${PAD + 22}" y="30" font-size="15" font-weight="600" fill="${INK}" font-family="${SERIF}">reflog</text>
   <text x="${W - PAD}" y="29" font-size="10" fill="${INK}" opacity="0.6" font-family="${MONO}" text-anchor="end" letter-spacing="0.6">@${username}</text>
 
@@ -141,17 +153,19 @@ export function renderProfileCard(
 
   <text x="${PAD}" y="164" font-size="11" fill="${INK}" opacity="0.7" font-family="${MONO}" letter-spacing="0.4">${fmtNum(profile.totalCommits)} COMMITS  ·  ${profile.activeDays} ACTIVE DAYS</text>
 
-  ${profile.recentActivity ? halftone(profile.recentActivity, hmX, hmY, 13, STEP) : ''}
+  ${profile.recentActivity ? halftone(profile.recentActivity, hmX, hmY, 13, STEP, palette) : ''}
   ${langBar}
   <text x="${hmX}" y="${barY + 18}" font-size="9" fill="${INK}" opacity="0.6" font-family="${MONO}" letter-spacing="0.4">${escSvg(langs.map((l) => l.name).slice(0, 3).join(' / ').toUpperCase())}</text>
 
   <line x1="${PAD}" x2="${W - PAD}" y1="${H - 18}" y2="${H - 18}" stroke="${INK}" stroke-opacity="0.15" />
   <text x="${PAD}" y="${H - 6}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" letter-spacing="0.5">ON THE RECORD</text>
-  <text x="${W - PAD}" y="${H - 6}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" text-anchor="end" letter-spacing="0.5">reflog.dev</text>
+  <text x="${W - PAD}" y="${H - 6}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" text-anchor="end" letter-spacing="0.5">${escSvg(host)}</text>
 </svg>`
 }
 
-export function renderNotFoundCard(username: string): string {
+export function renderNotFoundCard(username: string, theme: CardTheme = 'light', host: string = DEFAULT_HOST): string {
+  const palette = PALETTE[theme]
+  const { PAPER, INK } = palette
   const W = 495
   const H = 195
   const safe = escSvg(username)
@@ -160,10 +174,10 @@ export function renderNotFoundCard(username: string): string {
   <title>reflog: profile not found</title>
   <rect width="${W}" height="${H}" rx="12" fill="${PAPER}" />
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="11.5" fill="none" stroke="${INK}" stroke-opacity="0.18" />
-  ${mark(22, 16)}
+  ${mark(22, 16, palette)}
   <text x="44" y="30" font-size="15" font-weight="600" fill="${INK}" font-family="${SERIF}">reflog</text>
   <text x="${W / 2}" y="${H / 2 - 6}" font-size="22" fill="${INK}" font-family="${SERIF}" text-anchor="middle">No entry yet</text>
   <text x="${W / 2}" y="${H / 2 + 18}" font-size="11" fill="${INK}" opacity="0.65" font-family="${MONO}" text-anchor="middle">@${safe} has no public reflog profile.</text>
-  <text x="${W - 22}" y="${H - 8}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" text-anchor="end" letter-spacing="0.5">reflog.dev</text>
+  <text x="${W - 22}" y="${H - 8}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" text-anchor="end" letter-spacing="0.5">${escSvg(host)}</text>
 </svg>`
 }

@@ -7,7 +7,10 @@ import { Heatmap } from '@/components/heatmap'
 import { Stamp } from '@/components/streak-milestone-card'
 import { EmbedCardButton } from '@/components/embed-card-button'
 import { ShareButton } from '@/components/share-button'
+import { SheetThemeProvider, SheetThemeToggle } from '@/components/sheet-theme'
 import { ssrGraphQL } from '@/lib/graphql-ssr'
+import { parseSheetTheme, themeQuery } from '@/lib/sheet-theme'
+import { SITE_HOST } from '@/lib/site'
 import { formatNumber, languageColor } from '@/lib/utils'
 import type { PublicProfile } from '@/graphql/types'
 
@@ -63,6 +66,7 @@ interface GithubProfile {
 
 interface PageProps {
   params: Promise<{ username: string }>
+  searchParams: Promise<{ theme?: string | string[] }>
 }
 
 async function fetchReflogProfile(username: string): Promise<PublicProfile | null> {
@@ -85,8 +89,9 @@ async function fetchGitHubProfile(username: string): Promise<GithubProfile | nul
   return result
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { username } = await params
+  const theme = parseSheetTheme((await searchParams).theme)
   const profile = await fetchReflogProfile(username)
 
   if (profile) {
@@ -95,15 +100,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : ''
     const description = `${streakBlurb}${formatNumber(profile.totalCommits)} commits · ${profile.activeDays} active days in the last year`
     const title = `${profile.displayName} on reflog`
-    // og:image is handled by opengraph-image.tsx (Next.js native, 1200×627)
+    // a prévia do link sai no mesmo tema da folha compartilhada
+    const image = { url: `/u/${username}/card${themeQuery(theme)}`, width: 1200, height: 627, alt: `${title}: ${description}` }
     return {
       title,
       description,
       openGraph: {
         title, description, type: 'profile',
-        url: `/u/${username}`,
+        url: `/u/${username}${themeQuery(theme)}`,
+        images: [image],
       },
-      twitter: { card: 'summary_large_image', title, description },
+      twitter: { card: 'summary_large_image', title, description, images: [image.url] },
     }
   }
 
@@ -305,8 +312,9 @@ function GitHubProfilePage({ gh }: { gh: GithubProfile }) {
   )
 }
 
-export default async function PublicProfilePage({ params }: PageProps) {
+export default async function PublicProfilePage({ params, searchParams }: PageProps) {
   const { username } = await params
+  const theme = parseSheetTheme((await searchParams).theme)
 
   const [profile, platformStats] = await Promise.all([
     fetchReflogProfile(username),
@@ -348,18 +356,20 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const joined = new Date(profile.joinedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
   return (
+    <SheetThemeProvider initial={theme}>
     <div className="space-y-6">
       {/* Barra de ações (fica na tinta, fora do papel) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="label">The record of @{profile.username}</p>
-        <div className="flex flex-wrap gap-2">
-          <ShareButton username={profile.username} displayName={profile.displayName} totalCommits={profile.totalCommits} currentStreak={profile.currentStreak} activeDays={profile.activeDays} />
+        <div className="flex flex-wrap items-center gap-2">
+          <SheetThemeToggle />
+          <ShareButton username={profile.username} totalCommits={profile.totalCommits} currentStreak={profile.currentStreak} activeDays={profile.activeDays} />
           <EmbedCardButton username={profile.username} />
         </div>
       </div>
 
       {/* A folha impressa */}
-      <article className="paper relative overflow-hidden rounded-[22px] px-6 py-8 sm:px-12 sm:py-12">
+      <article className="paper sheet relative overflow-hidden rounded-[22px] px-6 py-8 sm:px-12 sm:py-12">
         <div className="flex items-start justify-between gap-6 border-b border-ink/15 pb-5">
           <p className="label !text-ink/60">reflog · public log</p>
           <p className="label !text-ink/60">On the record since {joined}</p>
@@ -372,7 +382,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
           </Avatar>
           <div className="min-w-0">
             <h1 className="font-display text-5xl font-medium leading-[0.95] text-ink sm:text-7xl">{profile.displayName}</h1>
-            <p className="mt-3 font-mono text-sm text-[#c93a0f]">@{profile.username}</p>
+            <p className="mt-3 font-mono text-sm text-press">@{profile.username}</p>
           </div>
           <Stamp size={120} className="ml-auto hidden -rotate-12 opacity-90 lg:block" />
         </header>
@@ -382,7 +392,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
           {showStreak && (
             <div className="py-6 sm:pr-8">
               <p className="label !text-ink/60">Current streak</p>
-              <p className="font-display mt-3 flex items-baseline gap-2 leading-none text-[#c93a0f]">
+              <p className="font-display mt-3 flex items-baseline gap-2 leading-none text-press">
                 <span className="text-[92px] font-medium">{profile.currentStreak}</span>
                 <span className="text-xl italic text-ink/60">days</span>
               </p>
@@ -422,7 +432,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         {(pills.length > 0 || commitSharePct) && (
           <div className="mt-6 flex flex-wrap gap-2">
             {pills.map((p) => (
-              <span key={p} className="inline-flex items-center gap-1.5 rounded-full border border-[#c93a0f]/40 px-3 py-1 text-xs font-medium text-[#a8300c]">
+              <span key={p} className="inline-flex items-center gap-1.5 rounded-full border border-press/40 px-3 py-1 text-xs font-medium text-press-deep">
                 <TrendingUp className="h-3 w-3" aria-hidden="true" /> {p} on reflog
               </span>
             ))}
@@ -468,8 +478,8 @@ export default async function PublicProfilePage({ params }: PageProps) {
             <ul className="grid gap-x-8 sm:grid-cols-2">
               {profile.trackedRepos.slice(0, 30).map((r) => (
                 <li key={r.fullName}>
-                  <a href={`https://github.com/${r.fullName}`} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-3 border-b border-ink/10 py-2.5 transition-colors hover:border-[#c93a0f]">
-                    <span className="truncate font-mono text-[13px] text-ink group-hover:text-[#a8300c]">{r.fullName}</span>
+                  <a href={`https://github.com/${r.fullName}`} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-3 border-b border-ink/10 py-2.5 transition-colors hover:border-press">
+                    <span className="truncate font-mono text-[13px] text-ink group-hover:text-press-deep">{r.fullName}</span>
                     {r.language && (
                       <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-ink/65">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: languageColor(r.language) }} />
@@ -484,7 +494,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         )}
 
         <footer className="mt-12 flex items-end justify-between border-t border-ink/15 pt-5">
-          <p className="label !text-ink/55">Kept with reflog · reflog.app/u/{profile.username}</p>
+          <p className="label !text-ink/55">Kept with reflog · {SITE_HOST}/u/{profile.username}</p>
           <p className="font-display text-lg italic text-ink/60">on the record.</p>
         </footer>
       </article>
@@ -499,5 +509,6 @@ export default async function PublicProfilePage({ params }: PageProps) {
         <p className="label mt-1">Free plan · No credit card required</p>
       </footer>
     </div>
+    </SheetThemeProvider>
   )
 }

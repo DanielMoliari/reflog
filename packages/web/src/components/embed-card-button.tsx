@@ -5,6 +5,18 @@ import { Code2, Copy, Check } from 'lucide-react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Tabs from '@radix-ui/react-tabs'
 import { Button } from '@/components/ui/button'
+import { useSheetTheme } from '@/components/sheet-theme'
+import { themeQuery } from '@/lib/sheet-theme'
+import { SITE_URL } from '@/lib/site'
+import { cn } from '@/lib/utils'
+
+type EmbedTheme = 'light' | 'dark' | 'auto'
+
+const THEMES: { value: EmbedTheme; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'auto', label: 'Auto' },
+]
 
 interface EmbedCardButtonProps {
   username: string
@@ -13,10 +25,19 @@ interface EmbedCardButtonProps {
 export function EmbedCardButton({ username }: EmbedCardButtonProps) {
   const [copied, setCopied] = useState<'md' | 'html' | null>(null)
 
-  const cardUrl = `https://reflog.app/api/v1/card/${username}`
-  const profileUrl = `https://reflog.app/u/${username}`
-  const markdown = `[![reflog card](${cardUrl})](${profileUrl})`
-  const html = `<a href="${profileUrl}" target="_blank" rel="noopener noreferrer"><img src="${cardUrl}" alt="reflog card" width="495" height="195" /></a>`
+  const { theme: sheetTheme } = useSheetTheme()
+  const [picked, setPicked] = useState<EmbedTheme | null>(null)
+  const theme = picked ?? sheetTheme
+
+  const base = `${SITE_URL}/api/v1/card/${username}`
+  const darkUrl = `${base}${themeQuery('dark')}`
+  const cardUrl = theme === 'dark' ? darkUrl : base
+  const profileUrl = `${SITE_URL}/u/${username}${theme === 'auto' ? '' : themeQuery(theme)}`
+  const img = `<img src="${cardUrl}" alt="reflog card" width="495" height="195" />`
+  // "Auto" acompanha o tema de quem lê (o GitHub respeita <picture> no README)
+  const auto = `<picture><source media="(prefers-color-scheme: dark)" srcset="${darkUrl}" />${img}</picture>`
+  const html = `<a href="${profileUrl}">${theme === 'auto' ? auto : img}</a>`
+  const markdown = theme === 'auto' ? html : `[![reflog card](${cardUrl})](${profileUrl})`
 
   function handleCopy(type: 'md' | 'html') {
     const text = type === 'md' ? markdown : html
@@ -36,9 +57,10 @@ export function EmbedCardButton({ username }: EmbedCardButtonProps) {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          align="start"
+          align="end"
           sideOffset={6}
-          className="z-50 w-80 rounded-lg border border-border-2 bg-surface-2 p-4 shadow-lg animate-in fade-in-0 zoom-in-95"
+          collisionPadding={12}
+          className="sheet-menu z-50 w-[min(20rem,calc(100vw-24px))] rounded-lg border border-border-2 bg-surface-2 p-4 shadow-lg animate-in fade-in-0 zoom-in-95"
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
           <p className="mb-1 text-xs font-medium uppercase tracking-widest text-slate-500">
@@ -47,6 +69,26 @@ export function EmbedCardButton({ username }: EmbedCardButtonProps) {
           <p className="mb-3 text-xs text-slate-600">
             Drop this into any README or webpage, the card updates automatically.
           </p>
+
+          <div role="group" aria-label="Card theme" className="mb-2 flex gap-1 rounded-md bg-surface-3 p-0.5">
+            {THEMES.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={theme === value}
+                onClick={() => setPicked(value)}
+                className={cn(
+                  'h-7 flex-1 cursor-pointer rounded text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                  theme === value ? 'bg-surface-2 text-slate-100' : 'text-slate-500 hover:text-slate-300',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {theme === 'auto' && (
+            <p className="mb-2 text-[11px] text-slate-500">Follows the reader: light on a light README, dark on a dark one.</p>
+          )}
 
           <Tabs.Root defaultValue="md">
             <Tabs.List className="mb-3 flex gap-1 rounded-md bg-surface-3 p-0.5">

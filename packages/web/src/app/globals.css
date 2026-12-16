@@ -22,6 +22,9 @@
   --color-paper: #ece4cf;
   --color-paper-2: #e0d7bf;
   --color-ink: #15130e;
+  /* vermelhão impresso sobre papel */
+  --color-press: #c93a0f;
+  --color-press-deep: #a8300c;
 
   /* assinatura */
   --color-accent: #ff5a26;
@@ -104,11 +107,14 @@
   --font-mono: var(--font-jetbrains), ui-monospace, 'SF Mono', monospace;
 }
 
-*,
-::before,
-::after {
-  box-sizing: border-box;
-  border-color: var(--color-border);
+/* Na camada base: fora dela, esta regra venceria todo utilitário border-<cor>. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border-color: var(--color-border);
+  }
 }
 
 /* Tailwind preflight zera o cursor de <button>; restaura para qualquer coisa clicável. */
@@ -220,13 +226,65 @@ body::before {
 }
 
 /* Papel impresso (cartões compartilháveis) */
+:root {
+  --sheet-dot-1: #e9a88f;
+  --sheet-dot-2: #e27a50;
+  --sheet-dot-3: #e0501f;
+  --sheet-text: #6b6453;
+  --sheet-sheen: rgba(255, 255, 255, 0.55);
+  --sheet-edge: rgba(255, 255, 255, 0.6);
+}
+
+/* A mesma folha impressa em negativo: basta trocar papel e tinta. */
+[data-sheet='dark'] .sheet {
+  --color-paper: #191712;
+  --color-paper-2: #2a271f;
+  --color-ink: #efe8d6;
+  --color-press: #ff5a26;
+  --color-press-deep: #ff9d78;
+  --sheet-dot-1: #8a3d22;
+  --sheet-dot-2: #c04a22;
+  --sheet-dot-3: #ee5524;
+  --sheet-text: #a39c87;
+  --sheet-sheen: rgba(255, 190, 150, 0.07);
+  --sheet-edge: rgba(238, 229, 205, 0.16);
+}
+
+/* Troca de tema: a folha é reimpressa da esquerda para a direita. */
+.sheet {
+  view-transition-name: sheet;
+}
+.sheet-chrome {
+  view-transition-name: sheet-chrome;
+}
+.sheet-menu {
+  view-transition-name: sheet-menu;
+}
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(sheet) {
+  animation: none;
+}
+::view-transition-new(sheet) {
+  animation: reprint 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  mix-blend-mode: normal;
+}
+@keyframes reprint {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 .paper {
   background:
-    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(120% 90% at 0% 0%, var(--sheet-sheen), transparent 55%),
     var(--color-paper);
   color: var(--color-ink);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 1px 0 var(--sheet-edge) inset,
     0 30px 60px -24px rgba(0, 0, 0, 0.7),
     0 2px 6px rgba(0, 0, 0, 0.4);
 }

@@ -10,7 +10,7 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
   return (
     <TooltipProvider delayDuration={300}>
       <div className="min-h-full bg-bg text-slate-100">
-        <header className="sticky top-0 z-40 border-b border-border bg-bg/80 backdrop-blur">
+        <header className="sheet-chrome sticky top-0 z-40 border-b border-border bg-bg/80 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
             <BrandLogo />
             <Button asChild size="sm" variant="outline">

@@ -1,5 +1,5 @@
-import { Controller, Get, Param } from '@nestjs/common'
-import { ApiOperation, ApiParam, ApiProduces, ApiTags } from '@nestjs/swagger'
+import { Controller, Get, Param, Query } from '@nestjs/common'
+import { ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger'
 import type { FastifyReply } from 'fastify'
 import { Res } from '@nestjs/common'
 import { PublicProfileService } from '../../application/services/public-profile.service'
@@ -14,17 +14,20 @@ export class CardController {
   @ApiOperation({
     summary: 'Embeddable SVG profile card',
     description:
-      'Returns an SVG image suitable for embedding in a GitHub README via ![](https://reflog.dev/api/v1/card/{username}). Cached by CDN for 1 hour.',
+      'Returns an SVG image suitable for embedding in a GitHub README via ![](https://reflog-dev.duckdns.org/api/v1/card/{username}). Cached by CDN for 1 hour.',
   })
   @ApiParam({ name: 'username', description: 'reflog public username' })
+  @ApiQuery({ name: 'theme', required: false, enum: ['light', 'dark'] })
   @ApiProduces('image/svg+xml')
   async getCard(
     @Param('username') username: string,
+    @Query('theme') themeParam: string | undefined,
     @Res() reply: FastifyReply,
   ): Promise<void> {
     const profile = await this.publicProfileService.getPublicProfile(username)
 
-    const svg = profile ? renderProfileCard(profile) : renderNotFoundCard(username)
+    const theme = themeParam === 'dark' ? 'dark' : 'light'
+    const svg = profile ? renderProfileCard(profile, theme) : renderNotFoundCard(username, theme)
 
     await reply
       .status(200)

@@ -17,6 +17,7 @@ import { PricingSection } from '@/components/pricing-section'
 import { TeamWaitlistForm } from '@/components/team-waitlist-form'
 import { PLATFORM_STATS_QUERY } from '@/graphql/queries'
 import type { HeatmapDay } from '@/graphql/types'
+import { SITE_HOST } from '@/lib/site'
 import { languageColor } from '@/lib/utils'
 
 const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:17642'
@@ -412,7 +413,7 @@ export default function LandingPage() {
               Your record, <span className="italic text-accent">printed</span> for anyone to read.
             </h2>
             <p className="mt-6 max-w-md leading-relaxed text-slate-400">
-              Every reflog user gets a public page at <span className="font-mono text-sm text-slate-200">reflog.app/u/you</span>. Share it in your GitHub bio, on LinkedIn or in your README. It updates live with your real numbers.
+              Every reflog user gets a public page at <span className="font-mono text-sm text-slate-200">{SITE_HOST}/u/you</span>. Share it in your GitHub bio, on LinkedIn or in your README. It updates live with your real numbers.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild>
