@@ -39,16 +39,16 @@ export function HourlyActivity({ hours, peakHour, height = 160 }: HourlyActivity
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="h-full w-full">
         <defs>
           <linearGradient id="ha-peak" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#22d3ee" stopOpacity="1" />
-            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.7" />
+            <stop offset="0%" stopColor="#ff7a4a" stopOpacity="1" />
+            <stop offset="100%" stopColor="#ff5a26" stopOpacity="0.7" />
           </linearGradient>
           <linearGradient id="ha-bar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#64748b" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#475569" stopOpacity="0.3" />
+            <stop offset="0%" stopColor="#8a836f" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#7a7462" stopOpacity="0.3" />
           </linearGradient>
           <radialGradient id="ha-glow" cx="50%" cy="100%" r="60%">
-            <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.25" />
-            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+            <stop offset="0%" stopColor="#ff5a26" stopOpacity="0.25" />
+            <stop offset="100%" stopColor="#ff5a26" stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -87,7 +87,7 @@ export function HourlyActivity({ hours, peakHour, height = 160 }: HourlyActivity
                 height={barH}
                 rx={1.5}
                 fill={isPeak ? 'url(#ha-peak)' : 'url(#ha-bar)'}
-                stroke={isPeak ? '#22d3ee' : isHover ? 'rgba(148,163,184,0.6)' : 'transparent'}
+                stroke={isPeak ? '#ff7a4a' : isHover ? 'rgba(238,229,205,0.5)' : 'transparent'}
                 strokeWidth={isPeak ? 0.8 : 1}
                 style={{ transition: 'stroke 150ms' }}
               />
@@ -98,9 +98,9 @@ export function HourlyActivity({ hours, peakHour, height = 160 }: HourlyActivity
                   y={H - 6}
                   textAnchor="middle"
                   fontSize="9"
-                  fill={isPeak ? '#22d3ee' : '#475569'}
+                  fill={isPeak ? '#ff7a4a' : '#7a7462'}
                   fontWeight={isPeak ? 600 : 400}
-                  fontFamily="JetBrains Mono, monospace"
+                  fontFamily="var(--font-jetbrains), monospace"
                 >
                   {fmtHour(h)}
                 </text>

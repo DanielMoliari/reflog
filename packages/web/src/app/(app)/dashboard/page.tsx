@@ -6,7 +6,9 @@ import { MetricCard } from '@/components/metric-card'
 import { Heatmap } from '@/components/heatmap'
 import { ActivityChart } from '@/components/activity-chart'
 import { ActivityRadial } from '@/components/activity-radial'
-import { StreakBadge } from '@/components/streak-badge'
+import { StreakTape } from '@/components/log/streak-tape'
+import { CountUp } from '@/components/log/count-up'
+import { Reveal } from '@/components/log/reveal'
 import { HourlyActivity } from '@/components/hourly-activity'
 import { TechGraduationCard } from '@/components/tech-graduation-card'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -182,12 +184,15 @@ export default function DashboardPage() {
   const sparkline = metrics.slice(-30).map((m) => ({ value: m.commits }))
   const reviewsSparkline = metrics.slice(-30).map((m) => ({ value: m.reviewsDone }))
 
+  const nextMilestone = MILESTONES.find((m) => m > currentStreak) ?? null
+  const todayLabel = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+
   const showTrends = prevVars !== null
   const trend = (current: number, key: keyof DailyMetrics) =>
     showTrends ? getTrend(current, sum(prevSlice, key)) : undefined
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 md:space-y-8">
       {/* Onboarding — shown when no repos tracked yet */}
       {!metricsLoading && !hasTrackedRepos && <OnboardingPrompt />}
 
@@ -211,71 +216,127 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Range selector */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h2 className="text-base font-semibold text-slate-100">Overview</h2>
-        <div className="flex gap-1 rounded-lg border border-border bg-surface p-1">
+      {/* Cabeçalho do dia */}
+      <Reveal as="header" className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="label mb-3">
+            <span className="text-accent">HEAD@{'{0}'}</span> · {todayLabel}
+          </p>
+          <h2 className="font-display text-[40px] font-medium leading-[1.05] text-slate-50 md:text-5xl">
+            {currentStreak > 0 ? (
+              <>
+                Day <span className="italic text-accent">{currentStreak}</span> on the record.
+              </>
+            ) : (
+              <>A clean page. <span className="italic text-accent">Start the log.</span></>
+            )}
+          </h2>
+        </div>
+        <div role="tablist" aria-label="Time range" className="flex gap-1 rounded-xl border border-border bg-surface p-1">
           {RANGES.map(({ label, value }) => (
             <button
               key={value}
+              role="tab"
+              aria-selected={range === value}
               onClick={() => setRange(value)}
-              className={`cursor-pointer rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                range === value ? 'bg-surface-2 text-slate-100' : 'text-slate-500 hover:text-slate-300'
+              className={`press cursor-pointer rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                range === value ? 'bg-surface-3 text-slate-50' : 'text-slate-500 hover:text-slate-200'
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-      </div>
+      </Reveal>
 
-      {/* KPI cards — Commits · Lines added · Reviews · Streak · Active days */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <MetricCard
-          title={`Commits ${meta.kpiLabel}`}
-          value={commits}
-          {...(trend(commits, 'commits') ? { trend: trend(commits, 'commits')! } : {})}
-          sparkline={sparkline}
-          loading={metricsLoading}
-          accent
-        />
-        <MetricCard
-          title={`Lines added ${meta.kpiLabel}`}
-          value={linesAdded}
-          {...(getTrend(linesAdded, sum(prevSlice, 'additions')) && showTrends ? { trend: getTrend(linesAdded, sum(prevSlice, 'additions'))! } : {})}
-          loading={metricsLoading}
-        />
-        <MetricCard
-          title={`Reviews ${meta.kpiLabel}`}
-          value={reviewsDone}
-          {...(trend(reviewsDone, 'reviewsDone') ? { trend: trend(reviewsDone, 'reviewsDone')! } : {})}
-          sparkline={reviewsSparkline}
-          loading={metricsLoading}
-        />
-        <Card className="relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-orange-500" />
-          <p className="mb-3 text-xs font-medium uppercase tracking-widest text-slate-500">Current streak</p>
-          {streakLoading ? (
-            <Skeleton className="h-9 w-20" />
-          ) : (
-            <div className="flex items-end gap-3">
-              <StreakBadge count={streak?.currentStreak ?? 0} size="lg" active={(streak?.currentStreak ?? 0) > 0} />
-              <span className="mb-1.5 text-sm text-slate-600">days</span>
+      {/* A sequência: numeral grande + a fita dos últimos 30 dias */}
+      <Reveal delay={80}>
+        <Card className="relative overflow-hidden p-6 md:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-96 rounded-full opacity-[0.16] blur-3xl"
+            style={{ background: 'radial-gradient(closest-side, #ff5a26, transparent)' }}
+          />
+          <div className="relative grid gap-8 lg:grid-cols-[auto_1fr] lg:items-end lg:gap-14">
+            <div>
+              <p className="label mb-3">Current streak</p>
+              {streakLoading ? (
+                <Skeleton className="h-[120px] w-40" />
+              ) : (
+                <div className="flex items-baseline gap-3">
+                  <span className="font-display text-[120px] font-medium leading-[0.85] tracking-tight text-slate-50 md:text-[160px]">
+                    <CountUp value={currentStreak} duration={1400} />
+                  </span>
+                  <span className="font-display text-2xl italic text-slate-400">days</span>
+                </div>
+              )}
+              {!streakLoading && (
+                <div className="mt-6 max-w-[280px]">
+                  <div className="mb-2 flex justify-between">
+                    <span className="label">Next marker</span>
+                    <span className="label text-slate-300">
+                      {nextMilestone ? `${nextMilestone} days · ${nextMilestone - currentStreak} to go` : 'All markers reached'}
+                    </span>
+                  </div>
+                  <div className="h-[3px] w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className="h-full origin-left rounded-full bg-accent"
+                      style={{ transform: `scaleX(${nextMilestone ? Math.min(1, currentStreak / nextMilestone) : 1})`, transition: 'transform 1200ms cubic-bezier(0.22,1,0.36,1) 400ms' }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </Card>
-        <Card className="relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-cyan-500/60" />
-          <p className="mb-3 text-xs font-medium uppercase tracking-widest text-slate-500">Active days</p>
-          {metricsLoading ? (
-            <Skeleton className="h-9 w-20" />
-          ) : (
-            <div className="flex items-end gap-3">
-              <span className="text-3xl font-bold tabular-nums text-slate-100">{activeDaysAllTime}</span>
-              <span className="mb-1.5 text-xs text-slate-600">all time</span>
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="label">Last 30 days</p>
+                <p className="label hidden sm:block">Bar = commits that day</p>
+              </div>
+              {allTimeData ? (
+                <StreakTape days={(allTimeData.metrics ?? []).map((m) => ({ date: m.date, commits: m.commits }))} streak={currentStreak} />
+              ) : (
+                <Skeleton className="h-[120px] w-full" />
+              )}
             </div>
-          )}
+          </div>
         </Card>
+      </Reveal>
+
+      {/* KPIs do período */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal delay={120}>
+          <MetricCard
+            title={`Commits ${meta.kpiLabel}`}
+            value={commits}
+            {...(trend(commits, 'commits') ? { trend: trend(commits, 'commits')! } : {})}
+            sparkline={sparkline}
+            loading={metricsLoading}
+            accent
+            className="h-full"
+          />
+        </Reveal>
+        <Reveal delay={170}>
+          <MetricCard
+            title={`Lines added ${meta.kpiLabel}`}
+            value={linesAdded}
+            {...(getTrend(linesAdded, sum(prevSlice, 'additions')) && showTrends ? { trend: getTrend(linesAdded, sum(prevSlice, 'additions'))! } : {})}
+            loading={metricsLoading}
+            className="h-full"
+          />
+        </Reveal>
+        <Reveal delay={220}>
+          <MetricCard
+            title={`Reviews ${meta.kpiLabel}`}
+            value={reviewsDone}
+            {...(trend(reviewsDone, 'reviewsDone') ? { trend: trend(reviewsDone, 'reviewsDone')! } : {})}
+            sparkline={reviewsSparkline}
+            loading={metricsLoading}
+            className="h-full"
+          />
+        </Reveal>
+        <Reveal delay={270}>
+          <MetricCard title="Active days" value={activeDaysAllTime} unit="all time" loading={metricsLoading} className="h-full" />
+        </Reveal>
       </div>
 
       {/* FREE plan nudge — history limited to 90 days */}
@@ -305,26 +366,23 @@ export default function DashboardPage() {
       )}
 
       {/* ── Section divider: Contribution activity ── */}
-      <div className="flex items-center gap-3">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 whitespace-nowrap">Contribution activity</span>
-        <div className="h-px flex-1 bg-border" />
-      </div>
+      <SectionHead>Contribution activity</SectionHead>
 
       {/* Heatmap + Radial day-of-week */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_280px] lg:items-stretch">
         <Card className="flex flex-col">
           <CardHeader>
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <CardTitle>Contribution Activity</CardTitle>
+              <CardTitle>Every day, one dot</CardTitle>
               <div className="flex gap-1">
                 {HEATMAP_MODES.map(({ label, value }) => (
                   <button
                     key={value}
                     onClick={() => setHeatmapMetric(value)}
-                    className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide transition-colors ${
+                    className={`press cursor-pointer rounded-md px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
                       heatmapMetric === value
-                        ? 'bg-accent/20 text-accent border border-accent/30'
-                        : 'text-slate-500 hover:text-slate-300'
+                        ? 'bg-accent/15 text-accent'
+                        : 'text-slate-500 hover:text-slate-200'
                     }`}
                   >
                     {label}
@@ -339,8 +397,10 @@ export default function DashboardPage() {
         </Card>
         <Card className="flex flex-col">
           <CardHeader>
-            <CardTitle>Day-of-week rhythm</CardTitle>
-            <p className="mt-1 text-xs text-slate-500">When the work actually happens</p>
+            <div>
+              <CardTitle>Weekly rhythm</CardTitle>
+              <p className="mt-2 text-xs text-slate-500">When the work actually happens</p>
+            </div>
           </CardHeader>
           <CardContent className="flex flex-1 items-center justify-center">
             {metricsLoading ? (
@@ -353,19 +413,13 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Section divider: Personal insights ── */}
-      <div className="flex items-center gap-3">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 whitespace-nowrap">Personal insights</span>
-        <div className="h-px flex-1 bg-border" />
-      </div>
+      <SectionHead>Personal insights</SectionHead>
 
       {/* Personal insights — what the user can't get from GitHub natively */}
       <PersonalInsights insights={insightsData?.insights} loading={insightsLoading} />
 
       {/* ── Section divider: Code metrics ── */}
-      <div className="flex items-center gap-3">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 whitespace-nowrap">Code metrics</span>
-        <div className="h-px flex-1 bg-border" />
-      </div>
+      <SectionHead>Code metrics</SectionHead>
 
       {/* Recent activity chart */}
       <Card>
@@ -399,7 +453,7 @@ export default function DashboardPage() {
               <ActivityChart
                 data={metrics.map((m) => ({ date: m.date, value: m.netLines }))}
                 type="bar"
-                color="#22c55e"
+                color="#8fb870"
                 height={180}
                 yLabel="net lines"
               />
@@ -417,7 +471,7 @@ export default function DashboardPage() {
               <ActivityChart
                 data={metrics.map((m) => ({ date: m.date, value: m.prsMerged }))}
                 type="line"
-                color="#a78bfa"
+                color="#8fa7d1"
                 height={180}
                 yLabel="PRs merged"
               />
@@ -426,6 +480,15 @@ export default function DashboardPage() {
         </Card>
       </div>
     </div>
+  )
+}
+
+function SectionHead({ children }: { children: React.ReactNode }) {
+  return (
+    <Reveal className="flex items-center gap-4 pt-4">
+      <span className="font-display text-2xl text-slate-100">{children}</span>
+      <div className="rule flex-1" />
+    </Reveal>
   )
 }
 

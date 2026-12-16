@@ -128,7 +128,7 @@ export function LanguageStream({ years, series, height = 320 }: LanguageStreamPr
                 y={H - 8}
                 textAnchor="middle"
                 fontSize="10"
-                fill="#475569"
+                fill="#7a7462"
                 fontFamily="JetBrains Mono, monospace"
               >
                 {y}

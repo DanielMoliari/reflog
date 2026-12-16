@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@apollo/client/react'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { Sidebar, MobileDrawer } from '@/components/sidebar'
+import { Sidebar, MobileDrawer, MobileTabBar } from '@/components/sidebar'
 import { NavHeader } from '@/components/nav-header'
 import { SyncPanel } from '@/components/sync-panel'
 import { UpgradeModal } from '@/components/upgrade-modal'
@@ -47,7 +47,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <NavHeader onSyncOpen={() => setSyncOpen(true)} />
-          <main className="flex-1 overflow-y-auto p-6">{children}</main>
+          <main className="flex-1 overflow-y-auto px-4 pb-24 pt-6 md:px-8 md:pb-10 md:pt-8">
+            <div className="mx-auto w-full max-w-[1280px]">{children}</div>
+          </main>
+          <MobileTabBar />
           <SyncPanel open={syncOpen} onClose={() => setSyncOpen(false)} />
           <UpgradeModal
             open={upgradeOpen}

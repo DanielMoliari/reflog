@@ -1,16 +1,30 @@
 import Link from 'next/link'
 
-const LightningIcon = ({ size }: { size: 'sm' | 'md' }) => (
-  <svg
-    width={size === 'sm' ? 14 : 17}
-    height={size === 'sm' ? 14 : 17}
-    viewBox="0 0 24 24"
-    fill="#06b6d4"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
-  </svg>
-)
+/** Marca: grade 3x3 de pontos de meio-tom, o heatmap reduzido a um carimbo. */
+export function LogMark({ size = 28 }: { size?: number }) {
+  // raio de cada ponto (linha a linha): a diagonal acesa lembra uma sequência
+  const R = [
+    [0.9, 1.4, 2.4],
+    [0.9, 2.1, 3.0],
+    [1.4, 2.8, 3.4],
+  ]
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      {R.map((row, y) =>
+        row.map((r, x) => (
+          <circle
+            key={`${x}-${y}`}
+            cx={4 + x * 8}
+            cy={4 + y * 8}
+            r={r}
+            fill={r > 2.5 ? '#ff5a26' : '#efe8d6'}
+            opacity={r > 2.5 ? 1 : 0.35 + r / 6}
+          />
+        )),
+      )}
+    </svg>
+  )
+}
 
 interface BrandLogoProps {
   href?: string | null
@@ -18,31 +32,22 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ href = '/', size = 'md' }: BrandLogoProps) {
-  const iconSize = size === 'sm' ? { width: 28, height: 28 } : { width: 34, height: 34 }
-  const svgEl = <LightningIcon size={size} />
-
   const inner = (
-    <div className="flex items-center gap-2">
-      <div
-        className="flex shrink-0 items-center justify-center"
-        style={{
-          ...iconSize,
-          background: '#060a0d',
-          border: '1px solid #06b6d4',
-          borderRadius: 7,
-        }}
-      >
-        {svgEl}
-      </div>
+    <span className="inline-flex items-center gap-2.5">
+      <LogMark size={size === 'sm' ? 22 : 28} />
       <span
-        className="tracking-tight"
-        style={{ fontWeight: 800, fontSize: size === 'sm' ? 13 : 14 }}
+        className="font-display leading-none text-slate-100"
+        style={{ fontSize: size === 'sm' ? 19 : 23, fontWeight: 600 }}
       >
-        <span className="text-slate-100">ref</span>
-        <span className="text-cyan-400">log</span>
+        reflog
       </span>
-    </div>
+    </span>
   )
-
-  return href ? <Link href={href}>{inner}</Link> : inner
+  return href ? (
+    <Link href={href} aria-label="reflog">
+      {inner}
+    </Link>
+  ) : (
+    inner
+  )
 }

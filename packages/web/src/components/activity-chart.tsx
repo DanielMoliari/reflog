@@ -94,15 +94,15 @@ function CustomTooltip({
   return (
     <div
       style={{
-        background: '#0d1117',
-        border: '1px solid rgba(255,255,255,0.1)',
+        background: '#0b0a08',
+        border: '1px solid rgba(238,229,205,0.14)',
         borderRadius: 10,
         padding: '10px 14px',
         boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
         minWidth: 140,
       }}
     >
-      <p style={{ fontSize: 11, color: '#64748b', marginBottom: 8, fontWeight: 500 }}>
+      <p style={{ fontSize: 11, color: '#8a836f', marginBottom: 8, fontWeight: 500 }}>
         {fmtTip(String(label ?? ''))}
       </p>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -116,8 +116,8 @@ function CustomTooltip({
             flexShrink: 0,
           }}
         />
-        <span style={{ fontSize: 13, fontWeight: 700, color: '#f1f5f9' }}>{formatted}</span>
-        <span style={{ fontSize: 11, color: '#475569' }}>{metric}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: '#efe8d6' }}>{formatted}</span>
+        <span style={{ fontSize: 11, color: '#7a7462' }}>{metric}</span>
       </div>
     </div>
   )
@@ -166,7 +166,7 @@ function buildAxisFormatter(data: ChartDataPoint[]) {
 export function ActivityChart({
   data,
   type = 'area',
-  color = '#06b6d4',
+  color = '#ff5a26',
   height = 220,
   loading,
   yLabel,
@@ -192,8 +192,8 @@ export function ActivityChart({
     )
   }
 
-  const tickStyle = { fontSize: 11, fill: '#64748b' }
-  const gridStyle = { stroke: 'rgba(255,255,255,0.04)', strokeDasharray: '3 3' }
+  const tickStyle = { fontSize: 11, fill: '#8a836f' }
+  const gridStyle = { stroke: 'rgba(238,229,205,0.06)', strokeDasharray: '3 3' }
 
 
 
@@ -234,7 +234,7 @@ export function ActivityChart({
           yLabel={yLabel}
         />
       )}
-      cursor={{ stroke: 'rgba(255,255,255,0.06)', strokeWidth: 1, fill: 'transparent' }}
+      cursor={{ stroke: 'rgba(238,229,205,0.1)', strokeWidth: 1, fill: 'transparent' }}
     />
   )
 
@@ -257,7 +257,7 @@ export function ActivityChart({
             <XAxis {...xAxisProps} />
             <YAxis {...yAxisProps} />
             {TooltipNode}
-            <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: color, stroke: '#0d1117', strokeWidth: 2 }} />
+            <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: color, stroke: '#0b0a08', strokeWidth: 2 }} />
           </LineChart>
         ) : (
           <AreaChart {...sharedProps}>
@@ -278,7 +278,7 @@ export function ActivityChart({
               strokeWidth={2}
               fill={`url(#grad-${color.replace('#', '')})`}
               dot={false}
-              activeDot={{ r: 4, fill: color, stroke: '#0d1117', strokeWidth: 2 }}
+              activeDot={{ r: 4, fill: color, stroke: '#0b0a08', strokeWidth: 2 }}
             />
           </AreaChart>
         )}

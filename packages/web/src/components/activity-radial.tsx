@@ -55,12 +55,12 @@ export function ActivityRadial({ data, size = 320 }: ActivityRadialProps) {
       <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full">
         <defs>
           <radialGradient id="ar-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+            <stop offset="0%" stopColor="#ff5a26" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#ff5a26" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="ar-segment" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.55" />
+            <stop offset="0%" stopColor="#ff7a4a" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#ff5a26" stopOpacity="0.55" />
           </linearGradient>
         </defs>
 
@@ -69,7 +69,7 @@ export function ActivityRadial({ data, size = 320 }: ActivityRadialProps) {
 
         {/* Reference rings */}
         {[0.33, 0.66, 1].map((p) => (
-          <circle key={p} cx={cx} cy={cy} r={rIn + (rOut - rIn) * p} fill="none" stroke="rgba(255,255,255,0.04)" strokeDasharray="2 3" />
+          <circle key={p} cx={cx} cy={cy} r={rIn + (rOut - rIn) * p} fill="none" stroke="rgba(238,229,205,0.06)" strokeDasharray="2 3" />
         ))}
 
         {/* Segments */}
@@ -82,13 +82,13 @@ export function ActivityRadial({ data, size = 320 }: ActivityRadialProps) {
           return (
             <g key={i}>
               {/* Faint full-radius backdrop */}
-              <path d={arcPath(cx, cy, rIn, rOut, a1, a2)} fill="rgba(255,255,255,0.02)" />
+              <path d={arcPath(cx, cy, rIn, rOut, a1, a2)} fill="rgba(238,229,205,0.03)" />
               {/* Active fill */}
               {count > 0 && (
                 <path
                   d={arcPath(cx, cy, rIn, r, a1, a2)}
                   fill="url(#ar-segment)"
-                  stroke={isPeak ? '#22d3ee' : 'transparent'}
+                  stroke={isPeak ? '#ff7a4a' : 'transparent'}
                   strokeWidth={1.5}
                   onMouseEnter={() => setHover({ dow: i, commits: count })}
                   onMouseLeave={() => setHover(null)}
@@ -102,9 +102,9 @@ export function ActivityRadial({ data, size = 320 }: ActivityRadialProps) {
                 textAnchor="middle"
                 dominantBaseline="middle"
                 fontSize="10"
-                fill={isPeak ? '#22d3ee' : '#475569'}
+                fill={isPeak ? '#ff7a4a' : '#7a7462'}
                 fontWeight={isPeak ? 600 : 400}
-                fontFamily="JetBrains Mono, monospace"
+                fontFamily="var(--font-jetbrains), monospace"
               >
                 {DOW[i]}
               </text>
@@ -113,14 +113,14 @@ export function ActivityRadial({ data, size = 320 }: ActivityRadialProps) {
         })}
 
         {/* Center info */}
-        <text x={cx} y={cy - 6} textAnchor="middle" fontSize="10" fill="#64748b" fontFamily="JetBrains Mono, monospace">
+        <text x={cx} y={cy - 6} textAnchor="middle" fontSize="10" fill="#8a836f" fontFamily="var(--font-jetbrains), monospace">
           BUSIEST
         </text>
-        <text x={cx} y={cy + 14} textAnchor="middle" fontSize="22" fill="#f1f5f9" fontWeight={700} fontFamily="Space Grotesk, sans-serif">
+        <text x={cx} y={cy + 14} textAnchor="middle" fontSize="22" fill="#efe8d6" fontWeight={700} fontFamily="var(--font-fraunces), serif">
           {dist.total > 0 ? DOW[peakDow] : '—'}
         </text>
         {dist.total > 0 && (
-          <text x={cx} y={cy + 32} textAnchor="middle" fontSize="10" fill="#64748b">
+          <text x={cx} y={cy + 32} textAnchor="middle" fontSize="10" fill="#8a836f">
             {dist.counts[peakDow]!.toLocaleString()} commits
           </text>
         )}

@@ -581,7 +581,7 @@ function ConstellationView({
         </defs>
 
         {[placed.innerR, placed.innerR + 60, placed.innerR + 115].map((r) => (
-          <circle key={r} cx={placed.cx} cy={placed.cy} r={r} fill="none" stroke="rgba(255,255,255,0.04)" strokeDasharray="3 5" />
+          <circle key={r} cx={placed.cx} cy={placed.cy} r={r} fill="none" stroke="rgba(238,229,205,0.06)" strokeDasharray="3 5" />
         ))}
 
         {placed.langPositions.map(({ sliceEnd }, i) => {
@@ -618,7 +618,7 @@ function ConstellationView({
               <Link key={repo.id} href={`/repos/${repo.id.replace('repo:', '')}`}>
                 <circle
                   cx={x} cy={y} r={r}
-                  fill="#1e293b"
+                  fill="#2d2a22"
                   stroke={languageColor(lang.name)}
                   strokeWidth={hoverRepo === repo.id ? 2.5 : 1.5}
                   opacity={dim ? 0.2 : 1}
@@ -646,13 +646,13 @@ function ConstellationView({
               <circle
                 cx={pos.x} cy={pos.y} r={r}
                 fill={languageColor(lang.name)}
-                stroke="#0d1117" strokeWidth={2}
+                stroke="#0b0a08" strokeWidth={2}
               />
               <text
                 x={pos.x} y={pos.y}
                 textAnchor="middle" dominantBaseline="middle"
                 fontSize={Math.min(13, r / 2.2)} fontWeight={700}
-                fill="#0d1117" fontFamily="Space Grotesk, sans-serif"
+                fill="#0b0a08" fontFamily="Space Grotesk, sans-serif"
               >
                 {lang.repoCount}
               </text>
@@ -660,7 +660,7 @@ function ConstellationView({
                 x={pos.x} y={pos.y + r + 14}
                 textAnchor="middle"
                 fontSize={11} fontWeight={600}
-                fill="#f1f5f9" fontFamily="Plus Jakarta Sans, sans-serif"
+                fill="#efe8d6" fontFamily="Plus Jakarta Sans, sans-serif"
               >
                 {lang.name}
               </text>
@@ -668,14 +668,14 @@ function ConstellationView({
           )
         })}
 
-        <circle cx={placed.cx} cy={placed.cy} r={50} fill="#0d1117" stroke="rgba(6,182,212,0.3)" strokeWidth={1} />
-        <text x={placed.cx} y={placed.cy - 6} textAnchor="middle" fontSize="9" fill="#475569" fontFamily="JetBrains Mono, monospace">
+        <circle cx={placed.cx} cy={placed.cy} r={50} fill="#0b0a08" stroke="rgba(6,182,212,0.3)" strokeWidth={1} />
+        <text x={placed.cx} y={placed.cy - 6} textAnchor="middle" fontSize="9" fill="#7a7462" fontFamily="JetBrains Mono, monospace">
           YOUR STACK
         </text>
-        <text x={placed.cx} y={placed.cy + 12} textAnchor="middle" fontSize="20" fill="#f1f5f9" fontWeight={700} fontFamily="Space Grotesk, sans-serif">
+        <text x={placed.cx} y={placed.cy + 12} textAnchor="middle" fontSize="20" fill="#efe8d6" fontWeight={700} fontFamily="Space Grotesk, sans-serif">
           {placed.langPositions.length}
         </text>
-        <text x={placed.cx} y={placed.cy + 26} textAnchor="middle" fontSize="9" fill="#475569">
+        <text x={placed.cx} y={placed.cy + 26} textAnchor="middle" fontSize="9" fill="#7a7462">
           languages
         </text>
       </svg>

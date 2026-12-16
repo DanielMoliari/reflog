@@ -194,7 +194,7 @@ export function NavHeader({ onSyncOpen }: NavHeaderProps) {
     : user?.username?.slice(0, 2).toUpperCase() ?? '?'
 
   return (
-    <header className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-border px-4 md:px-6">
+    <header className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-border px-4 md:px-8">
 
       {/* Left — title + stale freshness indicator */}
       <div className="flex items-center gap-3">
@@ -205,7 +205,7 @@ export function NavHeader({ onSyncOpen }: NavHeaderProps) {
         >
           <PanelLeftOpen className="h-4 w-4" />
         </button>
-        <h1 className="text-sm font-semibold text-slate-200">{title}</h1>
+        <h1 className="font-display text-lg font-medium text-slate-50">{title}</h1>
         {isStale && staleMs !== null && (
           <span className="hidden text-xs text-warning sm:block">
             · {formatStaleAge(staleMs)}
@@ -228,7 +228,7 @@ export function NavHeader({ onSyncOpen }: NavHeaderProps) {
         <button
           onClick={onSyncOpen}
           className={[
-            'flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-all',
+            'flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
             border, bg,
           ].join(' ')}
         >

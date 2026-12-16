@@ -289,7 +289,7 @@ export default function RepoDetailPage({ params }: { params: Promise<{ id: strin
               <ActivityChart
                 data={filteredMetrics.map((m) => ({ date: m.date, value: m.netLines }))}
                 type="bar"
-                color="#22c55e"
+                color="#8fb870"
                 height={220}
               />
             </CardContent>

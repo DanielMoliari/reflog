@@ -130,7 +130,7 @@ export function GlobalSearch() {
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
       {/* Panel */}
-      <div className="relative w-full max-w-[580px] overflow-hidden rounded-2xl border border-white/10 bg-[#0d1117] shadow-2xl">
+      <div className="relative w-full max-w-[580px] overflow-hidden rounded-2xl border border-white/10 bg-[#0b0a08] shadow-2xl">
 
         {/* Input row with ghost prefix */}
         <div className="flex items-center gap-0 px-4 py-3.5 border-b border-white/[0.06]">

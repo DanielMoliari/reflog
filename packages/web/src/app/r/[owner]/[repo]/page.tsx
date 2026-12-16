@@ -108,7 +108,7 @@ function PunchCardChart({ data }: { data: { day: number; hour: number; count: nu
                       className="flex-1 rounded-[2px] cursor-default"
                       style={{
                         height: 12,
-                        backgroundColor: count > 0 ? `rgba(99,102,241,${intensity})` : '#1e2124',
+                        backgroundColor: count > 0 ? `rgba(99,102,241,${intensity})` : '#1a1813',
                       }}
                     />
                   )
@@ -149,7 +149,7 @@ function CommitSparkline({ weeks, color }: { weeks: { week: number; total: numbe
               className="flex-1 rounded-sm cursor-default transition-opacity hover:opacity-100"
               style={{
                 height: h,
-                backgroundColor: w.total > 0 ? color : '#1e2124',
+                backgroundColor: w.total > 0 ? color : '#1a1813',
                 opacity: w.total > 0 ? 0.5 + (w.total / max) * 0.5 : 1,
               }}
             />
@@ -234,7 +234,7 @@ export default async function RepoPage({ params }: PageProps) {
 
   if (!data) {
     return (
-      <main className="min-h-screen bg-[#0f0f0f] flex items-center justify-center px-4">
+      <main className="min-h-screen bg-[#0b0a08] flex items-center justify-center px-4">
         <div className="text-center">
           <p className="text-4xl font-bold text-slate-700 mb-3">404</p>
           <p className="text-slate-400 mb-1">Repository not found</p>
@@ -254,9 +254,9 @@ export default async function RepoPage({ params }: PageProps) {
   const hasActivity = data.weeklyCommits.some((w) => w.total > 0)
 
   return (
-    <main className="min-h-screen bg-[#0f0f0f] text-slate-100">
+    <main className="min-h-screen bg-[#0b0a08] text-slate-100">
       {/* Nav */}
-      <nav className="sticky top-0 z-10 border-b border-white/[0.06] bg-[#0f0f0f]/90 backdrop-blur-md">
+      <nav className="sticky top-0 z-10 border-b border-white/[0.06] bg-[#0b0a08]/90 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-5xl items-center justify-between px-4 md:px-6">
           <BrandLogo />
           <Link

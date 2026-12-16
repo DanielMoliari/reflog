@@ -299,7 +299,7 @@ export default function StreaksPage() {
           <Card>
             <CardHeader><CardTitle>PRs merged</CardTitle></CardHeader>
             <CardContent>
-              <ActivityChart data={dm.map(m => ({ date: m.date, value: m.prsMerged }))} type="bar" color="#a78bfa" height={180} loading={deepLoading} />
+              <ActivityChart data={dm.map(m => ({ date: m.date, value: m.prsMerged }))} type="bar" color="#8fa7d1" height={180} loading={deepLoading} />
             </CardContent>
           </Card>
         </div>
@@ -308,13 +308,13 @@ export default function StreaksPage() {
           <Card>
             <CardHeader><CardTitle>Net lines of code</CardTitle></CardHeader>
             <CardContent>
-              <ActivityChart data={dm.map(m => ({ date: m.date, value: m.netLines }))} type="bar" color="#22c55e" height={180} loading={deepLoading} />
+              <ActivityChart data={dm.map(m => ({ date: m.date, value: m.netLines }))} type="bar" color="#8fb870" height={180} loading={deepLoading} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Churn ratio</CardTitle></CardHeader>
             <CardContent>
-              <ActivityChart data={dm.map(m => ({ date: m.date, value: Math.round((m.churnRatio ?? 0) * 100) }))} type="line" color="#f59e0b" height={180} formatValue={(v) => `${v}%`} loading={deepLoading} />
+              <ActivityChart data={dm.map(m => ({ date: m.date, value: Math.round((m.churnRatio ?? 0) * 100) }))} type="line" color="#e8b04a" height={180} formatValue={(v) => `${v}%`} loading={deepLoading} />
             </CardContent>
           </Card>
         </div>

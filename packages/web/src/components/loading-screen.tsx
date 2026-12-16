@@ -30,15 +30,15 @@ export function LoadingScreen({
         style={{
           width: 56,
           height: 56,
-          background: '#060a0d',
-          border: '1px solid #06b6d4',
+          background: '#0b0a08',
+          border: '1px solid #ff5a26',
           borderRadius: 12,
         }}
       >
         <svg width="36" height="26" viewBox="0 0 28 20" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path
             d="M4,10 L8,10 L10,4 L14,16 L17,2 L20,10 L24,10"
-            stroke="#06b6d4"
+            stroke="#ff5a26"
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -63,7 +63,7 @@ export function LoadingScreen({
                 width: 4,
                 height,
                 borderRadius: 2,
-                backgroundColor: dist === 0 ? '#06b6d4' : dist === 1 ? '#0891b2' : '#083344',
+                backgroundColor: dist === 0 ? '#ff5a26' : dist === 1 ? '#c04a22' : '#4e1a08',
                 transition: 'height 0.12s ease, background-color 0.12s ease',
               }}
             />

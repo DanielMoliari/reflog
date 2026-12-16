@@ -77,7 +77,7 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
           height: 627,
           display: 'flex',
           flexDirection: 'column',
-          background: 'linear-gradient(135deg, #0d1117 0%, #0a0f1a 60%, #080d14 100%)',
+          background: 'linear-gradient(135deg, #0b0a08 0%, #0a0f1a 60%, #080d14 100%)',
           position: 'relative',
           overflow: 'hidden',
           fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
@@ -104,7 +104,7 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
         <div style={{
           display: 'flex',
           position: 'absolute', top: 0, left: 0, right: 0, height: 3,
-          background: 'linear-gradient(90deg, #06b6d4 0%, #7c3aed 100%)',
+          background: 'linear-gradient(90deg, #ff5a26 0%, #7c3aed 100%)',
         }} />
 
         {/* Main content */}
@@ -113,10 +113,10 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
           {/* Header row: name + logo */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ display: 'flex', fontSize: 48, fontWeight: 800, color: '#f1f5f9', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+              <div style={{ display: 'flex', fontSize: 48, fontWeight: 800, color: '#efe8d6', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
                 {name}
               </div>
-              <div style={{ display: 'flex', fontSize: 20, color: '#475569', fontFamily: 'monospace' }}>
+              <div style={{ display: 'flex', fontSize: 20, color: '#7a7462', fontFamily: 'monospace' }}>
                 {handle} · reflog.app
               </div>
             </div>
@@ -128,42 +128,42 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
                 alignItems: 'center',
                 justifyContent: 'center',
                 width: 44, height: 44,
-                background: '#060a0d',
-                border: '1px solid #06b6d4',
+                background: '#0b0a08',
+                border: '1px solid #ff5a26',
                 borderRadius: 9,
               }}>
                 <svg width="32" height="24" viewBox="0 0 56 40">
-                  <path d={wavePath} stroke="#06b6d4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <path d={wavePath} stroke="#ff5a26" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </svg>
               </div>
-              <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, color: '#f1f5f9' }}>
-                ref<span style={{ color: '#06b6d4' }}>log</span>
+              <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, color: '#efe8d6' }}>
+                ref<span style={{ color: '#ff5a26' }}>log</span>
               </div>
             </div>
           </div>
 
           {/* Divider */}
-          <div style={{ display: 'flex', height: 1, background: 'rgba(255,255,255,0.06)' }} />
+          <div style={{ display: 'flex', height: 1, background: 'rgba(238,229,205,0.1)' }} />
 
           {/* Stats row */}
           <div style={{ display: 'flex', gap: 48, alignItems: 'flex-end' }}>
 
             {/* Commits */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ display: 'flex', fontSize: 56, fontWeight: 900, color: '#06b6d4', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ display: 'flex', fontSize: 56, fontWeight: 900, color: '#ff5a26', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
                 {commits}
               </div>
-              <div style={{ display: 'flex', fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#475569', fontWeight: 600 }}>
+              <div style={{ display: 'flex', fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#7a7462', fontWeight: 600 }}>
                 commits
               </div>
             </div>
 
             {/* Active days */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ display: 'flex', fontSize: 56, fontWeight: 900, color: '#22d3ee', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ display: 'flex', fontSize: 56, fontWeight: 900, color: '#ff7a4a', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
                 {activeDays}
               </div>
-              <div style={{ display: 'flex', fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#475569', fontWeight: 600 }}>
+              <div style={{ display: 'flex', fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#7a7462', fontWeight: 600 }}>
                 active days
               </div>
             </div>
@@ -171,7 +171,7 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
             {/* Streak */}
             {streak > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ display: 'flex', fontSize: 56, fontWeight: 900, color: '#f59e0b', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ display: 'flex', fontSize: 56, fontWeight: 900, color: '#e8b04a', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
                   {streak}
                 </div>
                 <div style={{ display: 'flex', fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#78716c', fontWeight: 600 }}>
@@ -192,7 +192,7 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
                       flexShrink: 0,
                     }} />
                     <div style={{ display: 'flex', fontSize: 15, color: '#94a3b8', fontWeight: 500, width: 100 }}>{l.name}</div>
-                    <div style={{ display: 'flex', fontSize: 15, color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+                    <div style={{ display: 'flex', fontSize: 15, color: '#7a7462', fontVariantNumeric: 'tabular-nums' }}>
                       {l.percent.toFixed(0)}%
                     </div>
                   </div>
@@ -206,7 +206,7 @@ export default async function OgImage({ params }: { params: Promise<{ username: 
             <div style={{ display: 'flex', fontSize: 14, color: '#334155' }}>
               Track your developer pulse · reflog.app/u/{username}
             </div>
-            <div style={{ display: 'flex', fontSize: 13, color: '#1e293b', fontWeight: 500 }}>
+            <div style={{ display: 'flex', fontSize: 13, color: '#2d2a22', fontWeight: 500 }}>
               Strava for developers
             </div>
           </div>
