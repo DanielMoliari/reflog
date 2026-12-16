@@ -31,6 +31,12 @@ describe('README card', () => {
     expect(svg).toContain('reflog-dev.duckdns.org</text>')
   })
 
+  it('drops languages that would not fit', () => {
+    const topLanguages = ['TypeScript', 'HTML', 'JavaScript'].map((name) => ({ name, bytes: 1, percent: 33 }))
+    const svg = renderProfileCard({ ...profile, topLanguages })
+    expect(svg).toContain('>TYPESCRIPT / HTML</text>')
+  })
+
   it('has a dark version of the not-found card', () => {
     expect(renderNotFoundCard('nobody', 'dark')).toContain('fill="#12110e"')
   })

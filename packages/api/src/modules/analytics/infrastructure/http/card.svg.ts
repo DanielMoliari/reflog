@@ -48,6 +48,18 @@ function fmtNum(n: number): string {
   return String(n)
 }
 
+/** Até 3 linguagens, só as que cabem na largura do heatmap (a fonte é mono). */
+function langLabel(names: string[]): string {
+  const MAX_CHARS = 26
+  let out = ''
+  for (const name of names.slice(0, 3)) {
+    const next = out ? `${out} / ${name}` : name
+    if (next.length > MAX_CHARS) break
+    out = next
+  }
+  return out.toUpperCase()
+}
+
 /** Marca: grade 3x3 de pontos. */
 function mark(x: number, y: number, { INK, RED }: Palette): string {
   const R = [
@@ -155,7 +167,7 @@ export function renderProfileCard(
 
   ${profile.recentActivity ? halftone(profile.recentActivity, hmX, hmY, 13, STEP, palette) : ''}
   ${langBar}
-  <text x="${hmX}" y="${barY + 18}" font-size="9" fill="${INK}" opacity="0.6" font-family="${MONO}" letter-spacing="0.4">${escSvg(langs.map((l) => l.name).slice(0, 3).join(' / ').toUpperCase())}</text>
+  <text x="${hmX}" y="${barY + 18}" font-size="9" fill="${INK}" opacity="0.6" font-family="${MONO}" letter-spacing="0.4">${escSvg(langLabel(langs.map((l) => l.name)))}</text>
 
   <line x1="${PAD}" x2="${W - PAD}" y1="${H - 18}" y2="${H - 18}" stroke="${INK}" stroke-opacity="0.15" />
   <text x="${PAD}" y="${H - 6}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" letter-spacing="0.5">ON THE RECORD</text>
