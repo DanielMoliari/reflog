@@ -17,6 +17,8 @@ const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', '']
 // nível -> raio relativo ao passo e cor da tinta
 const RADIUS = [0.1, 0.2, 0.32, 0.42, 0.52]
 const INK = ['#efe8d6', '#8a3d22', '#c04a22', '#ee5524', '#ff5a26']
+const INK_PAPER = ['#15130e', '#e9a88f', '#e27a50', '#e0501f', '#c93a0f']
+const TXT = { dark: '#8a836f', paper: '#6b6453' }
 
 const METRIC_LABEL: Record<string, string> = {
   COMMITS: 'commits',
@@ -31,6 +33,8 @@ interface HeatmapProps {
   metric?: string
   /** esconde a legenda (uso decorativo) */
   hideLegend?: boolean
+  /** desenha tinta sobre papel claro (perfil público, cartões) */
+  paper?: boolean
   /** mínimo de semanas mostradas (preenche com dias vazios antes do primeiro registro) */
   minWeeks?: number
   className?: string
@@ -51,7 +55,7 @@ function fmtLong(iso: string): string {
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
-export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeeks = 20, className }: HeatmapProps) {
+export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, paper, minWeeks = 20, className }: HeatmapProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
   const dotRefs = useRef<(SVGCircleElement | null)[]>([])
@@ -59,6 +63,8 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeek
   const [inView, setInView] = useState(false)
   const [tip, setTip] = useState<{ x: number; y: number; cell: Cell } | null>(null)
   const unitLabel = METRIC_LABEL[metric] ?? 'commits'
+  const ink = paper ? INK_PAPER : INK
+  const txt = paper ? TXT.paper : TXT.dark
 
   // largura do contêiner -> quantas semanas cabem com passo agradável
   useEffect(() => {
@@ -131,6 +137,9 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeek
         if (row === 0) {
           const m = d.getUTCMonth()
           if (m !== prevMonth) {
+            const last = monthLabels[monthLabels.length - 1]
+            // evita rótulos colados (primeira coluna pode cair no fim de um mês)
+            if (last && col - last.col < 3) monthLabels.pop()
             monthLabels.push({ col, label: MONTHS[m]! })
             prevMonth = m
           }
@@ -192,7 +201,7 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeek
             x={LEFT + col * step}
             y={10}
             fontSize={10}
-            fill="#8a836f"
+            fill={txt}
             fontFamily="var(--font-jetbrains), monospace"
             letterSpacing="0.06em"
           >
@@ -206,7 +215,7 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeek
               x={0}
               y={TOP + row * step + step / 2 + 3}
               fontSize={9}
-              fill="#7a7462"
+              fill={txt}
               fontFamily="var(--font-jetbrains), monospace"
             >
               {label.toUpperCase()}
@@ -224,7 +233,7 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeek
             return (
               <g key={`${col}-${row}`}>
                 {cell.today && (
-                  <circle cx={cx} cy={cy} r={step * 0.5} fill="none" stroke="#ff5a26" strokeWidth={1} opacity={0.7} />
+                  <circle cx={cx} cy={cy} r={step * 0.5} fill="none" stroke={paper ? '#c93a0f' : '#ff5a26'} strokeWidth={1} opacity={0.7} />
                 )}
                 <circle
                   ref={(el) => {
@@ -235,12 +244,12 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeek
                   cx={cx}
                   cy={cy}
                   r={r}
-                  fill={INK[cell.level]}
+                  fill={ink[cell.level]}
                   style={{
                     transformBox: 'fill-box',
                     transformOrigin: 'center',
                     transition: 'transform 180ms cubic-bezier(0.22,1,0.36,1)',
-                    opacity: !inView ? 0 : cell.level === 0 ? 0.16 : 1,
+                    opacity: !inView ? 0 : cell.level === 0 ? (paper ? 0.2 : 0.16) : 1,
                     animation: inView ? `stamp 520ms cubic-bezier(0.22,1,0.36,1) ${col * 11}ms backwards` : undefined,
                   }}
                   onPointerEnter={() => setTip({ x: cx / W, y: (cy - r) / H, cell })}
@@ -266,13 +275,13 @@ export function Heatmap({ data, loading, metric = 'COMMITS', hideLegend, minWeek
 
       {!hideLegend && (
         <div className="mt-3 flex items-center justify-end gap-2">
-          <span className="label">Less</span>
+          <span className="label" style={paper ? { color: txt } : undefined}>Less</span>
           <svg width={74} height={14} aria-hidden="true">
             {RADIUS.map((r, i) => (
-              <circle key={i} cx={7 + i * 15} cy={7} r={Math.max(1.4, r * 13)} fill={INK[i]} opacity={i === 0 ? 0.3 : 1} />
+              <circle key={i} cx={7 + i * 15} cy={7} r={Math.max(1.4, r * 13)} fill={ink[i]} opacity={i === 0 ? 0.3 : 1} />
             ))}
           </svg>
-          <span className="label">More</span>
+          <span className="label" style={paper ? { color: txt } : undefined}>More</span>
         </div>
       )}
     </div>

@@ -1,23 +1,38 @@
 import type { PublicProfileData } from '../../application/services/public-profile.service'
 
+/**
+ * Cartão embutível (README do GitHub): a "folha impressa" do reflog.
+ * Papel cor de osso, tinta vermelhão, heatmap em meio-tom das últimas 13 semanas.
+ * SVG puro, sem fontes externas (o GitHub não carrega): serifa e mono do sistema.
+ */
+
 const LANG_COLORS: Record<string, string> = {
   TypeScript: '#3178c6',
   JavaScript: '#f1e05a',
   Python: '#3572A5',
   Go: '#00ADD8',
   Rust: '#dea584',
+  HTML: '#e34c26',
+  CSS: '#563d7c',
+  Java: '#b07219',
 }
 
+const PAPER = '#ece4cf'
+const INK = '#15130e'
+const RED = '#c93a0f'
+const SERIF = "Georgia, 'Times New Roman', serif"
+const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+
+// nível de intensidade (0 a 4) -> raio e cor do ponto
+const DOT_R = [1.1, 2.2, 3.4, 4.5, 5.6]
+const DOT_FILL = [INK, '#e9a88f', '#e27a50', '#e0501f', RED]
+
 function escSvg(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
+  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
 function langColor(name: string): string {
-  return LANG_COLORS[name] ?? '#7c3aed'
+  return LANG_COLORS[name] ?? '#8a836f'
 }
 
 function fmtNum(n: number): string {
@@ -26,96 +41,113 @@ function fmtNum(n: number): string {
   return String(n)
 }
 
+/** Marca: grade 3x3 de pontos. */
+function mark(x: number, y: number): string {
+  const R = [
+    [0.9, 1.4, 2.4],
+    [0.9, 2.1, 3.0],
+    [1.4, 2.8, 3.4],
+  ]
+  const s = 0.55
+  return R.map((row, j) =>
+    row
+      .map(
+        (r, i) =>
+          `<circle cx="${x + (4 + i * 8) * s}" cy="${y + (4 + j * 8) * s}" r="${(r * s).toFixed(2)}" fill="${r > 2.5 ? RED : INK}" opacity="${r > 2.5 ? 1 : 0.4}" />`,
+      )
+      .join(''),
+  ).join('')
+}
+
+/** Heatmap das últimas `weeks` semanas, terminando hoje. */
+function halftone(
+  activity: { date: Date | string; level: number }[],
+  x0: number,
+  y0: number,
+  weeks: number,
+  step: number,
+): string {
+  const byDay = new Map<string, number>()
+  for (const a of activity) {
+    const d = a.date instanceof Date ? a.date : new Date(a.date)
+    byDay.set(d.toISOString().slice(0, 10), a.level)
+  }
+  const today = new Date()
+  today.setUTCHours(0, 0, 0, 0)
+  const start = new Date(today.getTime() - ((weeks - 1) * 7 + today.getUTCDay()) * 86_400_000)
+  let out = ''
+  for (let c = 0; c < weeks; c++) {
+    for (let r = 0; r < 7; r++) {
+      const d = new Date(start.getTime() + (c * 7 + r) * 86_400_000)
+      if (d > today) continue
+      const level = byDay.get(d.toISOString().slice(0, 10)) ?? 0
+      const op = level === 0 ? 0.2 : 1
+      out += `<circle cx="${x0 + c * step + step / 2}" cy="${y0 + r * step + step / 2}" r="${DOT_R[level]}" fill="${DOT_FILL[level]}" opacity="${op}" />`
+    }
+  }
+  return out
+}
+
 export function renderProfileCard(
   profile: Pick<
     PublicProfileData,
-    | 'username'
-    | 'displayName'
-    | 'activeDays'
-    | 'totalCommits'
-    | 'currentStreak'
-    | 'longestStreak'
-    | 'topLanguages'
-  >,
+    'username' | 'displayName' | 'activeDays' | 'totalCommits' | 'currentStreak' | 'longestStreak' | 'topLanguages'
+  > &
+    Partial<Pick<PublicProfileData, 'recentActivity'>>,
 ): string {
   const W = 495
   const H = 195
-  const PAD = 20
+  const PAD = 22
 
   const username = escSvg(profile.username)
-  const displayName = escSvg(profile.displayName)
+  const displayName = escSvg(profile.displayName.length > 22 ? `${profile.displayName.slice(0, 21)}...` : profile.displayName)
   const streak = profile.currentStreak ?? 0
-  const topLangs = profile.topLanguages.slice(0, 3)
+  const langs = profile.topLanguages.slice(0, 4)
 
-  // Left column ends at 58% of inner width, right starts there
-  const innerW = W - PAD * 2
-  const leftW = Math.floor(innerW * 0.58)
-  const rightX = PAD + leftW + 16
+  // coluna direita: heatmap 13 semanas (13 x 7) e faixa de linguagens
+  const STEP = 12
+  const hmW = 13 * STEP
+  const hmX = W - PAD - hmW
+  const hmY = 50
+  const barY = hmY + 7 * STEP + 8
 
-  // ── Language rows (right column) ──────────────────────────────────────
-  const langBarMaxW = W - rightX - PAD - 4
-  const langRows = topLangs
-    .map((lang, i) => {
-      const y = 52 + i * 36
-      const barW = Math.max(4, Math.round((lang.percent / 100) * langBarMaxW))
-      const color = langColor(lang.name)
-      const name = escSvg(lang.name)
-      const pct = lang.percent.toFixed(1)
-      return `
-    <circle cx="${rightX + 6}" cy="${y + 4}" r="4" fill="${color}" />
-    <text x="${rightX + 16}" y="${y + 8}" font-size="11" fill="#cbd5e1" font-family="system-ui,-apple-system,sans-serif">${name}</text>
-    <text x="${W - PAD}" y="${y + 8}" font-size="10" fill="#64748b" font-family="system-ui,-apple-system,sans-serif" text-anchor="end">${pct}%</text>
-    <rect x="${rightX + 6}" y="${y + 14}" width="${langBarMaxW}" height="3" rx="1.5" fill="#1e1e2e" />
-    <rect x="${rightX + 6}" y="${y + 14}" width="${barW}" height="3" rx="1.5" fill="${color}" opacity="0.85" />`
-    })
-    .join('')
+  let langBar = ''
+  let cursor = hmX
+  const total = langs.reduce((s, l) => s + l.percent, 0) || 1
+  for (const l of langs) {
+    const w = Math.max(2, (l.percent / total) * hmW)
+    langBar += `<rect x="${cursor.toFixed(1)}" y="${barY}" width="${w.toFixed(1)}" height="4" fill="${langColor(l.name)}" />`
+    cursor += w
+  }
 
-  // ── Streak / no-streak line ────────────────────────────────────────────
-  const streakLine =
+  const streakBlock =
     streak > 0
-      ? `<text x="${PAD}" y="110" font-size="13" fill="#fb923c" font-family="system-ui,-apple-system,sans-serif">&#x1F525; ${streak} day streak</text>`
-      : `<text x="${PAD}" y="110" font-size="13" fill="#475569" font-family="system-ui,-apple-system,sans-serif">No active streak</text>`
+      ? `<text x="${PAD}" y="136" font-size="62" fill="${RED}" font-family="${SERIF}" font-weight="500">${streak}</text>
+  <text x="${PAD + 8 + String(streak).length * 34}" y="136" font-size="16" fill="${INK}" opacity="0.6" font-family="${SERIF}" font-style="italic">day streak</text>`
+      : `<text x="${PAD}" y="128" font-size="18" fill="${INK}" opacity="0.55" font-family="${SERIF}" font-style="italic">No active streak</text>`
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="reflog card for @${username}">
-  <title>reflog — @${username}</title>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="reflog card for @${username}">
+  <title>reflog: @${username}</title>
+  <rect width="${W}" height="${H}" rx="12" fill="${PAPER}" />
+  <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="11.5" fill="none" stroke="${INK}" stroke-opacity="0.18" />
 
-  <!-- outer background -->
-  <rect width="${W}" height="${H}" rx="12" fill="#0f0f0f" />
-  <!-- card surface -->
-  <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="11" fill="#111111" stroke="#1e1e2e" stroke-width="1" />
+  ${mark(PAD, 16)}
+  <text x="${PAD + 22}" y="30" font-size="15" font-weight="600" fill="${INK}" font-family="${SERIF}">reflog</text>
+  <text x="${W - PAD}" y="29" font-size="10" fill="${INK}" opacity="0.6" font-family="${MONO}" text-anchor="end" letter-spacing="0.6">@${username}</text>
 
-  <!-- accent top bar -->
-  <rect x="1" y="1" width="${W - 2}" height="3" rx="1.5" fill="#7c3aed" />
+  <text x="${PAD}" y="66" font-size="22" font-weight="500" fill="${INK}" font-family="${SERIF}">${displayName}</text>
 
-  <!-- reflog label -->
-  <text x="${PAD}" y="28" font-size="11" font-weight="600" fill="#7c3aed" font-family="system-ui,-apple-system,sans-serif" letter-spacing="0.5">reflog</text>
-  <!-- username -->
-  <text x="${PAD + 72}" y="28" font-size="11" fill="#475569" font-family="system-ui,-apple-system,sans-serif">@${username}</text>
+  ${streakBlock}
 
-  <!-- display name -->
-  <text x="${PAD}" y="56" font-size="18" font-weight="700" fill="#f1f5f9" font-family="system-ui,-apple-system,sans-serif">${displayName}</text>
+  <text x="${PAD}" y="164" font-size="11" fill="${INK}" opacity="0.7" font-family="${MONO}" letter-spacing="0.4">${fmtNum(profile.totalCommits)} COMMITS  ·  ${profile.activeDays} ACTIVE DAYS</text>
 
-  <!-- streak -->
-  ${streakLine}
+  ${profile.recentActivity ? halftone(profile.recentActivity, hmX, hmY, 13, STEP) : ''}
+  ${langBar}
+  <text x="${hmX}" y="${barY + 18}" font-size="9" fill="${INK}" opacity="0.6" font-family="${MONO}" letter-spacing="0.4">${escSvg(langs.map((l) => l.name).slice(0, 3).join(' / ').toUpperCase())}</text>
 
-  <!-- total commits -->
-  <text x="${PAD}" y="135" font-size="14" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif">${fmtNum(profile.totalCommits)} commits all-time</text>
-
-  <!-- active days -->
-  <text x="${PAD}" y="155" font-size="12" fill="#64748b" font-family="system-ui,-apple-system,sans-serif">${profile.activeDays} active days this year</text>
-
-  <!-- right column: top languages header -->
-  ${topLangs.length > 0 ? `<text x="${rightX}" y="38" font-size="10" fill="#475569" font-family="system-ui,-apple-system,sans-serif" font-weight="500" letter-spacing="0.5">TOP LANGUAGES</text>` : ''}
-  ${langRows}
-
-  <!-- divider between columns -->
-  <line x1="${PAD + leftW + 8}" y1="40" x2="${PAD + leftW + 8}" y2="${H - 28}" stroke="#1e1e2e" stroke-width="1" />
-
-  <!-- bottom accent line -->
-  <rect x="1" y="${H - 4}" width="${W - 2}" height="3" rx="1.5" fill="#7c3aed" opacity="0.4" />
-
-  <!-- footer branding -->
-  <text x="${W / 2}" y="${H - 8}" font-size="10" fill="#334155" font-family="system-ui,-apple-system,sans-serif" text-anchor="middle">reflog.dev</text>
+  <line x1="${PAD}" x2="${W - PAD}" y1="${H - 18}" y2="${H - 18}" stroke="${INK}" stroke-opacity="0.15" />
+  <text x="${PAD}" y="${H - 6}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" letter-spacing="0.5">ON THE RECORD</text>
+  <text x="${W - PAD}" y="${H - 6}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" text-anchor="end" letter-spacing="0.5">reflog.dev</text>
 </svg>`
 }
 
@@ -124,14 +156,14 @@ export function renderNotFoundCard(username: string): string {
   const H = 195
   const safe = escSvg(username)
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="reflog — profile not found">
-  <title>reflog — profile not found</title>
-  <rect width="${W}" height="${H}" rx="12" fill="#0f0f0f" />
-  <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="11" fill="#111111" stroke="#1e1e2e" stroke-width="1" />
-  <text x="20" y="28" font-size="11" font-weight="600" fill="#7c3aed" font-family="system-ui,-apple-system,sans-serif" letter-spacing="0.5">reflog</text>
-  <text x="${W / 2}" y="${H / 2 - 8}" font-size="15" fill="#475569" font-family="system-ui,-apple-system,sans-serif" text-anchor="middle">Profile not found</text>
-  <text x="${W / 2}" y="${H / 2 + 14}" font-size="12" fill="#334155" font-family="system-ui,-apple-system,sans-serif" text-anchor="middle">@${safe} hasn&apos;t enabled a public reflog profile yet.</text>
-  <rect x="1" y="${H - 4}" width="${W - 2}" height="3" rx="1.5" fill="#7c3aed" opacity="0.4" />
-  <text x="${W / 2}" y="${H - 8}" font-size="10" fill="#334155" font-family="system-ui,-apple-system,sans-serif" text-anchor="middle">reflog.dev</text>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="reflog: profile not found">
+  <title>reflog: profile not found</title>
+  <rect width="${W}" height="${H}" rx="12" fill="${PAPER}" />
+  <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="11.5" fill="none" stroke="${INK}" stroke-opacity="0.18" />
+  ${mark(22, 16)}
+  <text x="44" y="30" font-size="15" font-weight="600" fill="${INK}" font-family="${SERIF}">reflog</text>
+  <text x="${W / 2}" y="${H / 2 - 6}" font-size="22" fill="${INK}" font-family="${SERIF}" text-anchor="middle">No entry yet</text>
+  <text x="${W / 2}" y="${H / 2 + 18}" font-size="11" fill="${INK}" opacity="0.65" font-family="${MONO}" text-anchor="middle">@${safe} has no public reflog profile.</text>
+  <text x="${W - 22}" y="${H - 8}" font-size="9" fill="${INK}" opacity="0.55" font-family="${MONO}" text-anchor="end" letter-spacing="0.5">reflog.dev</text>
 </svg>`
 }

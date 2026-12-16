@@ -1,9 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import {
-  Star, GitFork, CircleDot, Clock, ExternalLink,
-  Code2, Users, Calendar, ArrowLeft, FileCode2,
-} from 'lucide-react'
+import { ExternalLink, Users, ArrowLeft, ArrowRight } from 'lucide-react'
 import { ssrGraphQL } from '@/lib/graphql-ssr'
 import { formatNumber, formatRelative, languageColor } from '@/lib/utils'
 import { BrandLogo } from '@/components/brand-logo'
@@ -55,74 +52,65 @@ async function fetchRepo(owner: string, repo: string): Promise<RepoData | null> 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { owner, repo } = await params
   const data = await fetchRepo(owner, repo)
-  if (!data) return { title: `${owner}/${repo} — reflog` }
+  if (!data) return { title: `${owner}/${repo} | reflog` }
   return {
-    title: `${data.fullName} — reflog`,
+    title: `${data.fullName} | reflog`,
     description: data.description ?? `Repository analysis for ${data.fullName}`,
   }
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+/** Cartão de ponto: dia x hora em meio-tom (o raio do ponto é o volume de commits). */
 function PunchCardChart({ data }: { data: { day: number; hour: number; count: number }[] }) {
   const maxCount = Math.max(...data.map((d) => d.count), 1)
-  // Aggregate to day×hour grid
   const grid: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0))
-  for (const slot of data) {
-    grid[slot.day]![slot.hour] = slot.count
-  }
-  // Peak slot
-  const peak = data.reduce((best, s) => s.count > best.count ? s : best, data[0] ?? { day: 0, hour: 0, count: 0 })
-  const peakLabel = peak.count > 0
-    ? `${DAYS[peak.day]} ${peak.hour}:00 — ${peak.count} commits`
-    : null
+  for (const slot of data) grid[slot.day]![slot.hour] = slot.count
+  const peak = data.reduce((best, s) => (s.count > best.count ? s : best), data[0] ?? { day: 0, hour: 0, count: 0 })
+  const STEP = 26
+  const LEFT = 36
+  const W = LEFT + 24 * STEP
+  const H = 20 + 7 * STEP
 
   return (
     <div>
-      {peakLabel && (
-        <p className="mb-3 text-xs text-slate-500">
-          Peak: <span className="font-semibold text-slate-300">{peakLabel}</span>
+      {peak.count > 0 && (
+        <p className="mb-4 text-sm text-slate-400">
+          Busiest slot: <span className="text-slate-50">{DAYS[peak.day]} at {String(peak.hour).padStart(2, '0')}:00</span>
+          <span className="tabular ml-2 text-xs text-slate-500">{peak.count} commits</span>
         </p>
       )}
       <div className="overflow-x-auto">
-        <div className="min-w-[480px]">
-          {/* Hour labels */}
-          <div className="mb-1 flex" style={{ paddingLeft: 32 }}>
-            {Array.from({ length: 24 }, (_, h) => (
-              <div key={h} className="flex-1 text-center text-[8px] text-slate-700">
-                {h % 3 === 0 ? `${h}h` : ''}
-              </div>
-            ))}
-          </div>
-          {/* Grid rows */}
+        <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[560px] w-full" role="img" aria-label="Commits by day of week and hour">
+          {Array.from({ length: 24 }, (_, h) =>
+            h % 3 === 0 ? (
+              <text key={h} x={LEFT + h * STEP + STEP / 2} y={11} textAnchor="middle" fontSize={10} fill="#8a836f" fontFamily="var(--font-jetbrains), monospace">
+                {String(h).padStart(2, '0')}
+              </text>
+            ) : null,
+          )}
           {grid.map((hours, day) => (
-            <div key={day} className="mb-0.5 flex items-center gap-1">
-              <span className="w-7 shrink-0 text-right text-[9px] text-slate-600">{DAYS[day]}</span>
-              <div className="flex flex-1 gap-0.5">
-                {hours.map((count, hour) => {
-                  const intensity = count > 0 ? 0.15 + (count / maxCount) * 0.85 : 0
-                  return (
-                    <div
-                      key={hour}
-                      title={count > 0 ? `${DAYS[day]} ${hour}:00 — ${count} commits` : undefined}
-                      className="flex-1 rounded-[2px] cursor-default"
-                      style={{
-                        height: 12,
-                        backgroundColor: count > 0 ? `rgba(99,102,241,${intensity})` : '#1a1813',
-                      }}
-                    />
-                  )
-                })}
-              </div>
-            </div>
+            <g key={day}>
+              <text x={0} y={20 + day * STEP + STEP / 2 + 3} fontSize={10} fill="#8a836f" fontFamily="var(--font-jetbrains), monospace">
+                {DAYS[day]!.toUpperCase()}
+              </text>
+              {hours.map((count, hour) => {
+                const k = count / maxCount
+                return (
+                  <circle key={hour} cx={LEFT + hour * STEP + STEP / 2} cy={20 + day * STEP + STEP / 2} r={count > 0 ? 2 + Math.sqrt(k) * (STEP / 2 - 2) : 1.3} fill={count > 0 ? '#ff5a26' : '#efe8d6'} opacity={count > 0 ? 0.35 + k * 0.65 : 0.16}>
+                    {count > 0 && <title>{`${DAYS[day]} ${hour}:00, ${count} commits`}</title>}
+                  </circle>
+                )
+              })}
+            </g>
           ))}
-        </div>
+        </svg>
       </div>
     </div>
   )
 }
 
-function CommitSparkline({ weeks, color }: { weeks: { week: number; total: number }[]; color: string }) {
+function CommitSparkline({ weeks }: { weeks: { week: number; total: number }[] }) {
   if (!weeks.length || weeks.every((w) => w.total === 0)) return null
   const max = Math.max(...weeks.map((w) => w.total), 1)
   const totalCommits = weeks.reduce((s, w) => s + w.total, 0)
@@ -130,40 +118,33 @@ function CommitSparkline({ weeks, color }: { weeks: { week: number; total: numbe
 
   return (
     <div>
-      <div className="mb-3 flex items-end justify-between">
-        <div>
-          <span className="text-3xl font-bold tabular-nums text-slate-100">{formatNumber(totalCommits)}</span>
-          <span className="ml-2 text-xs text-slate-600">commits · last 52 weeks</span>
+      <div className="mb-5 flex items-end justify-between">
+        <div className="flex items-baseline gap-3">
+          <span className="font-display text-6xl font-medium leading-none text-slate-50">{formatNumber(totalCommits)}</span>
+          <span className="label">commits · last 52 weeks</span>
         </div>
-        <span className="text-xs text-slate-600">{activeWeeks} active weeks</span>
+        <span className="label">{activeWeeks} active weeks</span>
       </div>
-      <div className="flex items-end gap-px" style={{ height: 64 }}>
+      <div className="flex items-end gap-[3px]" style={{ height: 96 }}>
         {weeks.map((w, i) => {
-          const h = w.total > 0 ? Math.max(3, (w.total / max) * 64) : 2
-          const date = new Date(w.week * 1000)
-          const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          const h = w.total > 0 ? Math.max(4, (w.total / max) * 96) : 3
+          const label = new Date(w.week * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
           return (
             <div
               key={i}
               title={`${label}: ${w.total} commits`}
-              className="flex-1 rounded-sm cursor-default transition-opacity hover:opacity-100"
-              style={{
-                height: h,
-                backgroundColor: w.total > 0 ? color : '#1a1813',
-                opacity: w.total > 0 ? 0.5 + (w.total / max) * 0.5 : 1,
-              }}
+              className="flex-1 cursor-default rounded-full transition-opacity hover:opacity-100"
+              style={{ height: h, backgroundColor: w.total > 0 ? '#ff5a26' : '#3a362c', opacity: w.total > 0 ? 0.55 + (w.total / max) * 0.45 : 0.6 }}
             />
           )
         })}
       </div>
-      {/* Month labels */}
-      <div className="mt-1 flex" style={{ height: 14 }}>
+      <div className="mt-2 flex" style={{ height: 14 }}>
         {weeks.map((w, i) => {
           const d = new Date(w.week * 1000)
-          const isFirstOfMonth = d.getDate() <= 7
           return (
-            <div key={i} className="flex-1 text-[8px] text-slate-700 overflow-hidden">
-              {isFirstOfMonth ? d.toLocaleDateString('en-US', { month: 'short' }) : ''}
+            <div key={i} className="flex-1 overflow-visible whitespace-nowrap font-mono text-[9px] uppercase text-slate-600">
+              {d.getDate() <= 7 ? d.toLocaleDateString('en-US', { month: 'short' }) : ''}
             </div>
           )
         })}
@@ -174,33 +155,25 @@ function CommitSparkline({ weeks, color }: { weeks: { week: number; total: numbe
 
 function LanguageBar({ languages }: { languages: RepoData['languages'] }) {
   return (
-    <div className="space-y-3">
-      {/* Segmented bar */}
-      <div className="flex h-3 w-full overflow-hidden rounded-full">
+    <div className="space-y-4">
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-2">
         {languages.map((l) => (
-          <div
-            key={l.name}
-            style={{ width: `${l.percent}%`, backgroundColor: languageColor(l.name) }}
-            title={`${l.name}: ${l.percent}%`}
-          />
+          <div key={l.name} style={{ width: `${l.percent}%`, backgroundColor: languageColor(l.name) }} title={`${l.name}: ${l.percent}%`} />
         ))}
       </div>
-      {/* Legend */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
         {languages.map((l) => (
-          <div key={l.name} className="flex items-center gap-2">
+          <li key={l.name} className="flex items-center gap-2 border-b border-border py-2">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: languageColor(l.name) }} />
-            <span className="text-xs text-slate-300 truncate">{l.name}</span>
-            <span className="ml-auto font-mono text-xs text-slate-500 tabular-nums shrink-0">
-              {l.percent}%
-            </span>
-          </div>
+            <span className="truncate text-sm text-slate-200">{l.name}</span>
+            <span className="tabular ml-auto shrink-0 text-xs text-slate-400">{l.percent}%</span>
+          </li>
         ))}
-      </div>
-      <div className="flex items-center justify-between text-[11px] text-slate-700">
+      </ul>
+      <p className="label flex justify-between">
         <span>{formatNumber(languages.reduce((s, l) => s + l.bytes, 0))} bytes</span>
         <span>{languages.length} languages</span>
-      </div>
+      </p>
     </div>
   )
 }
@@ -208,23 +181,30 @@ function LanguageBar({ languages }: { languages: RepoData['languages'] }) {
 function FileExtChart({ extensions, totalFiles }: { extensions: RepoData['fileExtensions']; totalFiles: number }) {
   const maxCount = extensions[0]?.count ?? 1
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {extensions.slice(0, 10).map((e) => (
         <div key={e.ext} className="flex items-center gap-3">
-          <span className="w-10 shrink-0 font-mono text-[11px] text-slate-500 text-right">.{e.ext}</span>
-          <div className="flex-1 h-1.5 rounded-full bg-white/[0.04] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-slate-400/40"
-              style={{ width: `${(e.count / maxCount) * 100}%` }}
-            />
+          <span className="tabular w-12 shrink-0 text-right text-[11px] text-slate-400">.{e.ext}</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-full rounded-full bg-slate-400/60" style={{ width: `${(e.count / maxCount) * 100}%` }} />
           </div>
-          <span className="w-10 shrink-0 text-right font-mono text-[11px] text-slate-500 tabular-nums">
-            {e.count}
-          </span>
+          <span className="tabular w-10 shrink-0 text-right text-[11px] text-slate-400">{e.count}</span>
         </div>
       ))}
-      <p className="pt-1 text-[11px] text-slate-700">{totalFiles.toLocaleString()} total files</p>
+      <p className="label pt-2">{totalFiles.toLocaleString('en-US')} total files</p>
     </div>
+  )
+}
+
+function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-border bg-surface p-6 sm:p-7">
+      <div className="mb-6">
+        <h2 className="font-display text-2xl text-slate-50">{title}</h2>
+        {sub && <p className="label mt-2">{sub}</p>}
+      </div>
+      {children}
+    </section>
   )
 }
 
@@ -234,233 +214,144 @@ export default async function RepoPage({ params }: PageProps) {
 
   if (!data) {
     return (
-      <main className="min-h-screen bg-[#0b0a08] flex items-center justify-center px-4">
+      <main className="flex min-h-screen items-center justify-center bg-bg px-4">
         <div className="text-center">
-          <p className="text-4xl font-bold text-slate-700 mb-3">404</p>
-          <p className="text-slate-400 mb-1">Repository not found</p>
-          <p className="text-sm text-slate-600 mb-6 font-mono">{owner}/{repo}</p>
-          <Link href="/" className="text-accent text-sm hover:underline">← Back to reflog</Link>
+          <p className="font-display text-8xl text-slate-700">404</p>
+          <p className="mt-2 text-slate-300">Repository not found</p>
+          <p className="mb-6 mt-1 font-mono text-sm text-slate-500">{owner}/{repo}</p>
+          <Link href="/" className="text-sm text-accent hover:underline">Back to reflog</Link>
         </div>
       </main>
     )
   }
 
   const primaryColor = languageColor(data.primaryLanguage)
-  const sizeLabel = data.sizeKb > 1024
-    ? `${(data.sizeKb / 1024).toFixed(1)} MB`
-    : `${data.sizeKb} KB`
+  const sizeLabel = data.sizeKb > 1024 ? `${(data.sizeKb / 1024).toFixed(1)} MB` : `${data.sizeKb} KB`
   const ageYears = ((Date.now() - new Date(data.createdAt).getTime()) / (1000 * 60 * 60 * 24 * 365)).toFixed(1)
   const hasPunchCard = data.punchCard.some((s) => s.count > 0)
   const hasActivity = data.weeklyCommits.some((w) => w.total > 0)
 
+  const specs = [
+    { value: formatNumber(data.stars), label: 'stars' },
+    { value: formatNumber(data.forks), label: 'forks' },
+    { value: String(data.openIssues), label: 'open issues' },
+    { value: sizeLabel, label: 'on disk' },
+    { value: data.totalFiles.toLocaleString('en-US'), label: 'files' },
+    { value: `${ageYears}y`, label: 'old' },
+    { value: formatRelative(data.pushedAt), label: 'last push' },
+  ]
+
   return (
-    <main className="min-h-screen bg-[#0b0a08] text-slate-100">
-      {/* Nav */}
-      <nav className="sticky top-0 z-10 border-b border-white/[0.06] bg-[#0b0a08]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-12 max-w-5xl items-center justify-between px-4 md:px-6">
+    <main className="min-h-screen bg-bg text-slate-100">
+      <nav className="sticky top-0 z-10 border-b border-border bg-bg/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 md:px-6">
           <BrandLogo />
-          <Link
-            href={`https://github.com/${data.fullName}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors"
-          >
-            View on GitHub <ExternalLink className="h-3 w-3" />
+          <Link href={`https://github.com/${data.fullName}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-slate-100">
+            View on GitHub <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </Link>
         </div>
       </nav>
 
-      <div className="mx-auto max-w-5xl px-4 py-10 md:px-6 space-y-6">
-
-        <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-400 transition-colors">
-          <ArrowLeft className="h-3 w-3" /> Search another repo
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 md:px-6">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-slate-200">
+          <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Search another repo
         </Link>
 
-        {/* ── Hero header ── */}
-        <div className="rounded-2xl border border-white/[0.06] bg-[#111] p-6 space-y-4">
-          <div className="h-1 w-12 rounded-full" style={{ backgroundColor: primaryColor }} />
+        {/* Cabeçalho: a folha de rosto do repositório */}
+        <header className="relative overflow-hidden rounded-3xl border border-border bg-surface px-6 py-10 sm:px-12 sm:py-14">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-[0.18] blur-3xl" style={{ background: `radial-gradient(closest-side, ${primaryColor}, transparent)` }} />
+          <p className="label relative mb-4 flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: primaryColor }} />
+            Repository log · {data.primaryLanguage ?? 'mixed'}
+          </p>
+          <h1 className="relative">
+            <span className="block font-mono text-sm text-slate-500">{owner}/</span>
+            <span className="font-display block break-words text-5xl font-medium leading-[1] text-slate-50 sm:text-7xl">{repo}</span>
+          </h1>
+          {data.description && <p className="relative mt-5 max-w-2xl text-base leading-relaxed text-slate-300">{data.description}</p>}
+          {data.homepage && (
+            <a href={data.homepage.startsWith('http') ? data.homepage : `https://${data.homepage}`} target="_blank" rel="noopener noreferrer" className="relative mt-4 inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> {data.homepage.replace(/^https?:\/\//, '')}
+            </a>
+          )}
 
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <h1 className="font-mono text-2xl font-bold">
-                <span className="text-slate-500">{owner}/</span>
-                <span className="text-slate-100">{repo}</span>
-              </h1>
-              {data.description && (
-                <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-2xl">{data.description}</p>
-              )}
-            </div>
-            {data.homepage && (
-              <a
-                href={data.homepage.startsWith('http') ? data.homepage : `https://${data.homepage}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-xs text-accent hover:underline shrink-0"
-              >
-                <ExternalLink className="h-3 w-3" />
-                {data.homepage.replace(/^https?:\/\//, '')}
-              </a>
-            )}
-          </div>
-
-          {/* KPI stat pills */}
-          <div className="flex flex-wrap gap-3">
-            {[
-              { icon: <Star className="h-3.5 w-3.5 text-yellow-500/80" />, value: formatNumber(data.stars), label: 'stars' },
-              { icon: <GitFork className="h-3.5 w-3.5 text-slate-500" />, value: formatNumber(data.forks), label: 'forks' },
-              { icon: <CircleDot className="h-3.5 w-3.5 text-emerald-500/70" />, value: data.openIssues, label: 'open issues' },
-              { icon: <Code2 className="h-3.5 w-3.5 text-slate-500" />, value: sizeLabel, label: 'on disk' },
-              { icon: <FileCode2 className="h-3.5 w-3.5 text-slate-500" />, value: data.totalFiles.toLocaleString(), label: 'files' },
-              { icon: <Calendar className="h-3.5 w-3.5 text-slate-500" />, value: `${ageYears}y`, label: 'old' },
-              { icon: <Clock className="h-3.5 w-3.5 text-slate-500" />, value: formatRelative(data.pushedAt), label: 'last push' },
-            ].map(({ icon, value, label }) => (
-              <div
-                key={label}
-                className="flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-1.5"
-              >
-                {icon}
-                <span className="font-semibold text-sm text-slate-200">{value}</span>
-                <span className="text-xs text-slate-600">{label}</span>
+          <dl className="relative mt-10 grid grid-cols-2 gap-y-6 border-t border-border-2 pt-6 sm:grid-cols-4 lg:grid-cols-7">
+            {specs.map(({ value, label }) => (
+              <div key={label}>
+                <dd className="font-display text-3xl font-medium leading-none text-slate-50">{value}</dd>
+                <dt className="label mt-2">{label}</dt>
               </div>
             ))}
-          </div>
+          </dl>
 
-          {/* Topics */}
           {data.topics.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
+            <div className="relative mt-6 flex flex-wrap gap-2">
               {data.topics.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-[11px] font-medium text-accent"
-                >
-                  {t}
-                </span>
+                <span key={t} className="rounded-full border border-accent/30 px-2.5 py-1 font-mono text-[11px] text-accent">{t}</span>
               ))}
             </div>
           )}
+        </header>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
+          <Panel title="Languages" sub="by bytes of code">
+            {data.languages.length > 0 ? <LanguageBar languages={data.languages} /> : <p className="text-xs text-slate-500">No language data</p>}
+          </Panel>
+          <Panel title="File types" sub="by extension count">
+            {data.fileExtensions.length > 0 ? <FileExtChart extensions={data.fileExtensions} totalFiles={data.totalFiles} /> : <p className="text-xs text-slate-500">No file data</p>}
+          </Panel>
         </div>
 
-        {/* ── Two-column grid: Languages + File breakdown ── */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
-
-          {/* Languages */}
-          <div className="rounded-xl border border-white/[0.06] bg-[#111] p-5 space-y-4">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">Languages</p>
-              <p className="mt-0.5 text-xs text-slate-600">by bytes of code</p>
-            </div>
-            {data.languages.length > 0
-              ? <LanguageBar languages={data.languages} />
-              : <p className="text-xs text-slate-600">No language data</p>
-            }
-          </div>
-
-          {/* File extension breakdown */}
-          <div className="rounded-xl border border-white/[0.06] bg-[#111] p-5 space-y-4">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">File types</p>
-              <p className="mt-0.5 text-xs text-slate-600">by extension count</p>
-            </div>
-            {data.fileExtensions.length > 0
-              ? <FileExtChart extensions={data.fileExtensions} totalFiles={data.totalFiles} />
-              : <p className="text-xs text-slate-600">No file data</p>
-            }
-          </div>
-        </div>
-
-        {/* ── Commit activity sparkline ── */}
         {hasActivity && (
-          <div className="rounded-xl border border-white/[0.06] bg-[#111] p-5 space-y-2">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">Commit activity</p>
-              <p className="mt-0.5 text-xs text-slate-600">weekly, last 52 weeks</p>
-            </div>
-            <CommitSparkline weeks={data.weeklyCommits} color={primaryColor} />
-          </div>
+          <Panel title="Commit activity" sub="weekly, last 52 weeks">
+            <CommitSparkline weeks={data.weeklyCommits} />
+          </Panel>
         )}
 
-        {/* ── Punch card heatmap ── */}
         {hasPunchCard && (
-          <div className="rounded-xl border border-white/[0.06] bg-[#111] p-5 space-y-4">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">When commits happen</p>
-              <p className="mt-0.5 text-xs text-slate-600">day × hour heatmap — darker = more commits</p>
-            </div>
+          <Panel title="When commits happen" sub="day by hour, bigger dot = more commits">
             <PunchCardChart data={data.punchCard} />
-          </div>
+          </Panel>
         )}
 
-        {/* ── Contributors ── */}
         {data.contributors.length > 0 && (
-          <div className="rounded-xl border border-white/[0.06] bg-[#111] p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">Contributors</p>
-                <p className="mt-0.5 text-xs text-slate-600">by commit count</p>
-              </div>
-              <span className="flex items-center gap-1 text-xs text-slate-600">
-                <Users className="h-3 w-3" /> {data.contributors.length} shown
-              </span>
-            </div>
-            <div className="space-y-2">
+          <Panel title="Contributors" sub="by commit count">
+            <p className="label -mt-3 mb-5 flex items-center gap-1"><Users className="h-3 w-3" aria-hidden="true" /> {data.contributors.length} shown</p>
+            <div className="space-y-3">
               {data.contributors.map((c, i) => {
                 const maxC = data.contributors[0]?.contributions ?? 1
                 const pct = Math.round((c.contributions / maxC) * 100)
                 return (
                   <div key={c.login} className="flex items-center gap-3">
-                    <span className="w-4 shrink-0 text-right text-[10px] text-slate-700 tabular-nums">{i + 1}</span>
+                    <span className="tabular w-4 shrink-0 text-right text-[10px] text-slate-600">{i + 1}</span>
                     {c.avatarUrl ? (
-                      <img src={c.avatarUrl} alt={c.login} className="h-7 w-7 shrink-0 rounded-full ring-1 ring-white/[0.08]" />
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full ring-1 ring-border-2" />
                     ) : (
-                      <div className="h-7 w-7 shrink-0 rounded-full bg-white/[0.06] flex items-center justify-center text-[10px] text-slate-400 font-semibold">
-                        {c.login[0]?.toUpperCase()}
-                      </div>
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[11px] font-semibold text-slate-300">{c.login[0]?.toUpperCase()}</div>
                     )}
-                    <a
-                      href={`/u/${c.login}`}
-                      className="font-mono text-xs text-slate-400 hover:text-slate-200 transition-colors truncate"
-                    >
-                      {c.login}
-                    </a>
-                    <div className="ml-auto flex items-center gap-2 shrink-0">
-                      <div className="w-24 h-1.5 rounded-full bg-white/[0.04] overflow-hidden">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${pct}%`, backgroundColor: primaryColor, opacity: 0.7 }}
-                        />
+                    <a href={`/u/${c.login}`} className="truncate font-mono text-xs text-slate-300 transition-colors hover:text-slate-50">{c.login}</a>
+                    <div className="ml-auto flex shrink-0 items-center gap-3">
+                      <div className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-surface-2 sm:block">
+                        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                       </div>
-                      <span className="w-14 text-right text-[11px] font-mono text-slate-500 tabular-nums">
-                        {c.contributions.toLocaleString()} commits
-                      </span>
+                      <span className="tabular w-20 text-right text-[11px] text-slate-400">{c.contributions.toLocaleString('en-US')} commits</span>
                     </div>
                   </div>
                 )
               })}
             </div>
-          </div>
+          </Panel>
         )}
 
-        {/* ── CTA ── */}
-        <div
-          className="rounded-2xl border p-8 text-center"
-          style={{ borderColor: `${primaryColor}33`, background: `${primaryColor}08` }}
-        >
-          <div className="mx-auto mb-3">
-            <BrandLogo size="md" href="/" />
-          </div>
-          <p className="text-sm font-semibold text-slate-200 mb-1">Track your repos on reflog</p>
-          <p className="text-xs text-slate-500 mb-5 max-w-sm mx-auto">
-            Commit streaks, language drift, code health scores — everything GitHub doesn't show you.
-          </p>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: primaryColor }}
-          >
-            Connect GitHub — it's free
+        <div className="rounded-3xl border border-border bg-surface px-6 py-14 text-center">
+          <BrandLogo size="md" href="/" />
+          <p className="font-display mt-6 text-4xl text-slate-50">Track <span className="italic text-accent">your</span> repos on reflog</p>
+          <p className="mx-auto mt-3 max-w-sm text-sm text-slate-400">Commit streaks, language drift and health scores: everything GitHub does not show you.</p>
+          <Link href="/" className="press mt-7 inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-7 text-[15px] font-semibold text-ink shadow-[0_0_0_1px_rgba(255,90,38,0.4),0_8px_24px_-10px_rgba(255,90,38,0.7)] hover:bg-[#ff6e3f]">
+            Connect GitHub, it&apos;s free <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
-
       </div>
     </main>
   )

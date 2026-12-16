@@ -11,14 +11,14 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
     <TooltipProvider delayDuration={300}>
       <div className="min-h-full bg-bg text-slate-100">
         <header className="sticky top-0 z-40 border-b border-border bg-bg/80 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
             <BrandLogo />
             <Button asChild size="sm" variant="outline">
               <a href={`${API_URL}/api/v1/auth/github`}>Sign in with GitHub</a>
             </Button>
           </div>
         </header>
-        <main className="mx-auto max-w-5xl px-6 py-10">{children}</main>
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
       </div>
     </TooltipProvider>
   )

@@ -26,6 +26,10 @@ export class RepositoryType {
   @Field()
   isTracked: boolean
 
+  // A página de detalhe do repositório (web) consulta este campo; sem ele a query inteira falhava com 400.
+  @Field({ nullable: true })
+  isPrivate?: boolean
+
   @Field(() => SyncState)
   syncState: SyncState
 

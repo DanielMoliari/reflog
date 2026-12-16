@@ -43,7 +43,7 @@ const PLANS: PlanRow[] = [
     yearly: 67,
     features: [
       'Everything in Free',
-      'Full history — every commit ever',
+      'Full history, every commit ever',
       'Year in Code (Wrapped-style recap)',
       'Rank pills on public profile',
       'Unlimited streak freezes',
@@ -94,9 +94,9 @@ export function PricingSection() {
     <section id="pricing" className="px-6 py-28">
       <div className="mx-auto max-w-5xl">
         <div className="mb-12 text-center">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-cyan-400">Pricing</p>
-          <h2 className="text-4xl font-bold tracking-tight">Simple, transparent pricing</h2>
-          <p className="mt-4 text-slate-500">Start free — all your repos, no credit card. Upgrade when you want the full picture.</p>
+          <p className="label mb-4 text-accent">Pricing</p>
+          <h2 className="font-display text-5xl font-medium leading-none text-slate-50 sm:text-6xl">Simple, <span className="italic text-accent">transparent</span> pricing</h2>
+          <p className="mt-4 text-slate-500">Start free: all your repos, no credit card. Upgrade when you want the full picture.</p>
 
           {/* Billing toggle */}
           <div className="mt-8 inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1">
@@ -138,7 +138,7 @@ export function PricingSection() {
                 } ${isTeam ? 'opacity-80' : ''}`}
               >
                 {plan.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-0.5 text-[11px] font-bold text-black tracking-wide">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 font-mono text-[10px] font-bold text-ink tracking-wide">
                     <Sparkles className="h-3 w-3" /> MOST POPULAR
                   </div>
                 )}

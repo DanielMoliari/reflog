@@ -94,7 +94,11 @@
   --color-red-400: #ff7d70;
   --color-red-500: #f2584a;
 
-  /* tipografia */
+}
+
+/* Tipografia: "inline" porque as variáveis das fontes (next/font) vivem no <body>,
+   não no :root. Sem isso o var() não resolve e a pilha inteira some. */
+@theme inline {
   --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-mono: var(--font-jetbrains), ui-monospace, 'SF Mono', monospace;
@@ -131,7 +135,7 @@ html {
 body {
   background: var(--color-bg);
   color: var(--color-slate-100);
-  font-family: var(--font-sans);
+  font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   height: 100%;
@@ -179,20 +183,20 @@ body::before {
 
 /* Números e títulos grandes: serifa Fraunces, eixo "soft" ligado, optical size alto. */
 .font-display {
-  font-family: var(--font-display);
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
   font-optical-sizing: auto;
   font-variation-settings: 'SOFT' 60, 'WONK' 0;
   letter-spacing: -0.02em;
 }
 .font-display-wonk {
-  font-family: var(--font-display);
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
   font-variation-settings: 'SOFT' 100, 'WONK' 1;
   letter-spacing: -0.02em;
 }
 
 /* Rótulo de registro: mono, caixa alta, espaçado. */
 .label {
-  font-family: var(--font-mono);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 0.6875rem;
   line-height: 1;
   letter-spacing: 0.08em;
@@ -201,7 +205,7 @@ body::before {
 }
 
 .tabular {
-  font-family: var(--font-mono);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 

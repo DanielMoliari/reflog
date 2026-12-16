@@ -408,6 +408,7 @@ type RepositoryType {
   commitCount: Int
   fullName: String!
   id: ID!
+  isPrivate: Boolean
   isTracked: Boolean!
   language: String
   lastSyncedAt: DateTime

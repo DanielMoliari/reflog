@@ -229,7 +229,13 @@ export class AnalyticsResolver {
       recentMetrics,
       curiosities,
       health,
-      prsDetail: prsDetail ?? [],
+      // O cache do Redis devolve as datas como string JSON; o scalar DateTime só serializa Date.
+      // Sem esta conversão a página do repositório quebrava a partir da segunda abertura em 10 minutos.
+      prsDetail: (prsDetail ?? []).map((pr) => ({
+        ...pr,
+        createdAt: new Date(pr.createdAt),
+        ...(pr.mergedAt ? { mergedAt: new Date(pr.mergedAt) } : {}),
+      })),
       ecosystemConnections: (ecosystemConnections ?? []) as EcosystemConnectionType[],
       ...(fileOwnership ? { fileOwnership: fileOwnership as FileOwnershipType } : {}),
       fileHotspots: (fileHotspots ?? []) as FileHotspotType[],
