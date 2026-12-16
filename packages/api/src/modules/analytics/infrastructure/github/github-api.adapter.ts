@@ -12,6 +12,7 @@ import type {
   RepoInsightDto,
   ReviewDto,
 } from '../../ports/github.port'
+import { countableLines, GIANT_COMMIT_LINES, type FileChange } from '../../domain/services/countable-lines'
 
 const ThrottledOctokit = Octokit.plugin(throttling, retry)
 
@@ -113,7 +114,7 @@ export class GitHubApiAdapter implements IGitHubPort {
           target {
             ... on Commit {
               history(first: $first, since: $since, after: $cursor) {
-                nodes { committedDate additions deletions }
+                nodes { oid committedDate additions deletions }
                 pageInfo { hasNextPage endCursor }
               }
             }
@@ -122,7 +123,7 @@ export class GitHubApiAdapter implements IGitHubPort {
       }
     }`
 
-    type Node = { committedDate: string; additions: number; deletions: number }
+    type Node = { oid: string; committedDate: string; additions: number; deletions: number }
     type Page = {
       repository: {
         defaultBranchRef: {
@@ -171,6 +172,18 @@ export class GitHubApiAdapter implements IGitHubPort {
       if (pageSize < COMMIT_PAGE_MAX) pageSize = Math.min(COMMIT_PAGE_MAX, pageSize * 2)
     }
 
+    // Giant commits are usually data dumps mixed with some code: recount them file by file.
+    // Only these few commits cost an extra request; the rest keep GitHub's totals as they are.
+    for (const c of all) {
+      if (c.additions + c.deletions <= GIANT_COMMIT_LINES) continue
+      const counted = await this.countableCommitLines(octokit, owner, repo, c.oid)
+      this.logger.log(
+        `Giant commit ${c.oid.slice(0, 7)} in ${owner}/${repo}: +${c.additions}/-${c.deletions} counted as +${counted.additions}/-${counted.deletions}`,
+      )
+      c.additions = counted.additions
+      c.deletions = counted.deletions
+    }
+
     const byDay = new Map<string, CommitActivityDto>()
     for (const c of all) {
       const key = new Date(c.committedDate).toISOString().slice(0, 10)
@@ -189,6 +202,30 @@ export class GitHubApiAdapter implements IGitHubPort {
       }
     }
     return Array.from(byDay.values())
+  }
+
+  private async countableCommitLines(
+    octokit: InstanceType<typeof ThrottledOctokit>,
+    owner: string,
+    repo: string,
+    oid: string,
+  ): Promise<{ additions: number; deletions: number }> {
+    const PER_PAGE = 300 // GitHub's page size for commit files; it lists up to 3000 files
+    const files: FileChange[] = []
+    try {
+      for (let page = 1; page <= 10; page++) {
+        const { data } = await octokit.repos.getCommit({ owner, repo, ref: oid, per_page: PER_PAGE, page })
+        const batch = data.files ?? []
+        for (const f of batch) files.push({ filename: f.filename, additions: f.additions, deletions: f.deletions })
+        if (batch.length < PER_PAGE) break
+      }
+    } catch (err) {
+      // Transient: fail the sync so it is retried, rather than store a wrong total for good.
+      if (isTransientGitHubError(err)) throw err
+      this.logger.warn(`Could not inspect commit ${oid.slice(0, 7)} in ${owner}/${repo}; leaving its lines out: ${String(err)}`)
+      return { additions: 0, deletions: 0 }
+    }
+    return countableLines(files)
   }
 
   async getPullRequests(
