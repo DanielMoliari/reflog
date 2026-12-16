@@ -39,9 +39,9 @@ import { AppService } from './app.service'
       validationRules: [(require('graphql-depth-limit') as (n: number) => never)(8)],
       // @as-integrations/fastify passes { request, reply } — passport-jwt only needs the request
       // expose as both `request` and `req` so guards/decorators can use either naming
-      context: (ctx: { request?: unknown; req?: unknown }) => {
+      context: (ctx: { request?: unknown; req?: unknown; reply?: unknown }) => {
         const request = ctx.request ?? ctx.req
-        return { request, req: request }
+        return { request, req: request, reply: ctx.reply }
       },
     }),
     PrismaModule,

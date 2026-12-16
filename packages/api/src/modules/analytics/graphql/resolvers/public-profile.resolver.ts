@@ -1,6 +1,7 @@
 import { UseGuards } from '@nestjs/common'
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
+import { Throttle } from '@nestjs/throttler'
 import { Args, Query, Resolver } from '@nestjs/graphql'
+import { GqlThrottlerGuard } from '../../../../common/guards/gql-throttler.guard'
 import { PublicProfileType } from '../../../identity/graphql/types/public-profile.type'
 import { PublicProfileService } from '../../application/services/public-profile.service'
 import { GitHubLookupService } from '../../application/services/github-lookup.service'
@@ -14,7 +15,7 @@ export class PublicProfileResolver {
   ) {}
 
   // ── Global search — no auth required ────────────────────────────────────
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(GqlThrottlerGuard)
   @Throttle({ short: { limit: 10, ttl: 10000 } })
   @Query(() => SearchProfileResultType, { nullable: true, name: 'searchProfile' })
   async searchProfile(@Args('query') query: string): Promise<SearchProfileResultType | null> {
@@ -64,7 +65,7 @@ export class PublicProfileResolver {
   }
 
   // ── Repo search — no auth required ──────────────────────────────────────
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(GqlThrottlerGuard)
   @Throttle({ short: { limit: 10, ttl: 10000 } })
   @Query(() => SearchRepoResultType, { nullable: true, name: 'searchRepo' })
   async searchRepo(
@@ -77,7 +78,7 @@ export class PublicProfileResolver {
 
   // ── Public read query ────────────────────────────────────────────────────
   // Intentionally NO @UseGuards(GqlAuthGuard): the /u/{username} page must work for anonymous visitors.
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(GqlThrottlerGuard)
   @Throttle({ short: { limit: 20, ttl: 10000 } })
   @Query(() => PublicProfileType, {
     nullable: true,

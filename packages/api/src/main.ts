@@ -10,7 +10,9 @@ const logger = new Logger('Bootstrap')
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ logger: process.env['NODE_ENV'] === 'development' }),
+    // Behind nginx on the same host: trust X-Forwarded-For only from loopback, so
+    // `req.ip` (used by the throttler) is the visitor and not 127.0.0.1 for everyone.
+    new FastifyAdapter({ logger: process.env['NODE_ENV'] === 'development', trustProxy: '127.0.0.1,::1' }),
     { rawBody: true },
   )
 
