@@ -9,6 +9,21 @@ import { METRICS_REPOSITORY, type IMetricsRepository } from '../../ports/metrics
 import { StreakService } from '../services/streak.service'
 import { AnalyticsService, type SyncJobData } from '../services/analytics.service'
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Where an incremental sync starts: one day before the last sync (overlap to avoid gaps),
+ * floored to UTC midnight. Daily metrics are upserted per day with absolute values, so the
+ * first day of the window must be fetched whole — starting mid-day would overwrite that day
+ * with only the commits after the cut. First sync (no lastSyncedAt) takes all history.
+ */
+export function syncWindowStart(lastSyncedAt: Date | null): Date {
+  if (!lastSyncedAt) return new Date('2008-01-01T00:00:00Z')
+  const start = new Date(lastSyncedAt.getTime() - DAY_MS)
+  start.setUTCHours(0, 0, 0, 0)
+  return start
+}
+
 // concurrency=5: GitHub allows 5000 req/hour per user — 5 parallel syncs keeps us well under the cap
 // while making a 66-repo backfill finish in ~2 minutes instead of 15.
 @Processor(QUEUE_SYNC_REPOSITORY, { concurrency: 5 })
@@ -36,10 +51,7 @@ export class SyncRepositoryProcessor extends WorkerHost {
       const [owner, repo] = fullName.split('/') as [string, string]
 
       const repoRecord = await this.metricsRepo.findRepositoryById(repositoryId)
-      // Use lastSyncedAt for incremental syncs; fall back to all-time for first sync
-      const since = repoRecord?.lastSyncedAt
-        ? new Date(repoRecord.lastSyncedAt.getTime() - 24 * 60 * 60 * 1000) // 1 day overlap to avoid gaps
-        : new Date('2008-01-01T00:00:00Z')
+      const since = syncWindowStart(repoRecord?.lastSyncedAt ?? null)
 
       const [commits, pullRequests, reviews] = await Promise.all([
         this.github.getCommitActivity(accessToken, owner, repo, since),

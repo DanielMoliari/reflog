@@ -15,9 +15,26 @@ import type {
 
 const ThrottledOctokit = Octokit.plugin(throttling, retry)
 
+const COMMIT_PAGE_MAX = 50
+const COMMIT_PAGE_MIN = 5
+const COMMIT_RETRIES_AT_MIN = 2
+
+/** 5xx, or GitHub's "timeout" GraphQL error delivered with a 200. Anything else (bad token, missing repo) is permanent. */
+export function isTransientGitHubError(err: unknown): boolean {
+  const status = (err as { status?: number })?.status
+  if (typeof status === 'number') return status >= 500
+  const message = err instanceof Error ? err.message : String(err)
+  return /timeout|timed out|something went wrong|ECONNRESET|ETIMEDOUT|socket hang up/i.test(message)
+}
+
 @Injectable()
 export class GitHubApiAdapter implements IGitHubPort {
   private readonly logger = new Logger(GitHubApiAdapter.name)
+
+  /** Overridable in tests. */
+  protected delay(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms))
+  }
 
   private buildClient(accessToken: string): InstanceType<typeof ThrottledOctokit> {
     return new ThrottledOctokit({
@@ -85,14 +102,17 @@ export class GitHubApiAdapter implements IGitHubPort {
     since: Date,
   ): Promise<CommitActivityDto[]> {
     const octokit = this.buildClient(accessToken)
-    // GraphQL v4 returns 100 commits with their additions/deletions in ONE request.
+    // GraphQL v4 returns a page of commits with their additions/deletions in ONE request.
     // REST listCommits omits stats — we'd need 1 extra request per commit (massive N+1).
-    const query = `query($owner:String!, $name:String!, $since:GitTimestamp!, $cursor:String) {
+    // GitHub computes those stats inside a ~10s budget: a page holding huge generated/data
+    // commits (hundreds of thousands of lines) times out with a 502. So the page size adapts:
+    // halve it and retry the same cursor on a transient failure, grow back after a good page.
+    const query = `query($owner:String!, $name:String!, $since:GitTimestamp!, $cursor:String, $first:Int!) {
       repository(owner: $owner, name: $name) {
         defaultBranchRef {
           target {
             ... on Commit {
-              history(first: 100, since: $since, after: $cursor) {
+              history(first: $first, since: $since, after: $cursor) {
                 nodes { committedDate additions deletions }
                 pageInfo { hasNextPage endCursor }
               }
@@ -115,21 +135,40 @@ export class GitHubApiAdapter implements IGitHubPort {
 
     const all: Node[] = []
     let cursor: string | null = null
-    try {
-      // eslint-disable-next-line no-constant-condition
-      while (true) {
-        const res: Page = await octokit.graphql(query, {
-          owner, name: repo, since: since.toISOString(), cursor,
+    let pageSize = COMMIT_PAGE_MAX
+    let retriesAtMin = 0
+    while (true) {
+      let res: Page
+      try {
+        res = await octokit.graphql(query, {
+          owner, name: repo, since: since.toISOString(), cursor, first: pageSize,
+          // The adaptive loop below handles failures; the retry plugin would resend the same
+          // oversized page 3 times (~40s) before we get a chance to shrink it.
+          request: { retries: 0 },
         })
-        const history = res.repository?.defaultBranchRef?.target?.history
-        if (!history) break
-        all.push(...history.nodes)
-        if (!history.pageInfo.hasNextPage) break
-        cursor = history.pageInfo.endCursor
+      } catch (err) {
+        if (!isTransientGitHubError(err)) throw err
+        if (pageSize > COMMIT_PAGE_MIN) {
+          pageSize = Math.max(COMMIT_PAGE_MIN, Math.floor(pageSize / 2))
+          this.logger.warn(`GitHub timed out on ${owner}/${repo} commits; retrying with pages of ${pageSize}`)
+          continue
+        }
+        if (retriesAtMin < COMMIT_RETRIES_AT_MIN) {
+          retriesAtMin++
+          await this.delay(2_000 * retriesAtMin)
+          continue
+        }
+        // Throw instead of returning [] — the sync job then marks the repo ERROR and keeps
+        // lastSyncedAt, so the next run fetches this window again instead of skipping it forever.
+        throw new Error(`GraphQL commits failed for ${owner}/${repo} even with pages of ${COMMIT_PAGE_MIN}: ${String(err)}`)
       }
-    } catch (err) {
-      this.logger.warn(`GraphQL commits failed for ${owner}/${repo}: ${String(err)}`)
-      return []
+      retriesAtMin = 0
+      const history = res.repository?.defaultBranchRef?.target?.history
+      if (!history) break
+      all.push(...history.nodes)
+      if (!history.pageInfo.hasNextPage) break
+      cursor = history.pageInfo.endCursor
+      if (pageSize < COMMIT_PAGE_MAX) pageSize = Math.min(COMMIT_PAGE_MAX, pageSize * 2)
     }
 
     const byDay = new Map<string, CommitActivityDto>()
